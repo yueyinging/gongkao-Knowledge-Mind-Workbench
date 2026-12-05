@@ -163,6 +163,24 @@ setTimeout(function(){
     ok('错题/笔记/自建/修订均已落盘',
       raw.indexOf('"wrong":{')>=0 && raw.indexOf('"notes":{')>=0 && raw.indexOf('"custom":[')>=0 && raw.indexOf('"edits":{')>=0);
     ok('快照已落盘', (localStorage.getItem('kaogong_workbench_v1_backups')||'').length>10);
+
+    // 面板宽度可调
+    ok('分隔条存在', !!q('#spLeft') && !!q('#spRight'));
+    var rw0=q('#right').getBoundingClientRect().width;
+    function pe(el,type,x){ el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:300,pointerId:1,pointerType:'mouse',isPrimary:true})); }
+    var sp=q('#spRight');
+    pe(sp,'pointerdown',1000); pe(sp,'pointermove',800); pe(sp,'pointerup',800);
+    var rw1=q('#right').getBoundingClientRect().width;
+    ok('拖拽分隔条可加宽详情', rw1>rw0+100, Math.round(rw0)+' → '+Math.round(rw1)+'px');
+    var rawUI=localStorage.getItem('kaogong_workbench_v1')||'';
+    ok('宽度已持久化', rawUI.indexOf('"ui":{')>=0 && /"right":\\d+/.test(rawUI));
+    sp.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));
+    var rw2=q('#right').getBoundingClientRect().width;
+    ok('双击恢复默认宽度', Math.abs(rw2-rw0)<3, Math.round(rw2)+'px');
+    q('#btnWide').click();
+    ok('加宽模式隐藏导图与知识树', getComputedStyle(q('#center')).display==='none' && getComputedStyle(q('#left')).display==='none');
+    q('#btnWide').click();
+    ok('还原后导图恢复', getComputedStyle(q('#center')).display!=='none' && qa('#mapg .mnode').length>0);
   }catch(e){ rep.push('FAIL | 脚本异常 | '+e.message+' @'+(e.stack||'').split('\\n')[1]); }
   rep.push('JS错误数: '+window.__errs.length + (window.__errs.length? ' -> '+window.__errs.join(' ; ') : ''));
   q('#__report').textContent=rep.join('\\n');
@@ -175,7 +193,8 @@ fs.writeFileSync(testPath, html, 'utf8');
 
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const out = execFileSync(chrome, [
-  '--headless=new', '--disable-gpu', '--no-sandbox', '--virtual-time-budget=6000',
+  '--headless=new', '--disable-gpu', '--no-sandbox', '--window-size=1600,950',
+  '--virtual-time-budget=6000',
   '--dump-dom', 'file:///' + testPath.replace(/\\\\/g, '/')
 ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 

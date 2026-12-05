@@ -44,8 +44,16 @@ button{font-family:inherit;cursor:pointer}
 .progress{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
 .progress .bar{width:120px;height:8px;border-radius:99px;background:#e9edf3;overflow:hidden}
 .progress .bar i{display:block;height:100%;background:var(--ok)}
-#main{display:grid;grid-template-columns:270px 1fr 430px;gap:12px;padding:12px;height:calc(100vh - 58px)}
-.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+#main{display:grid;grid-template-columns:var(--lw,270px) 12px minmax(0,1fr) 12px var(--rw,430px);gap:0;padding:12px;height:calc(100vh - 58px)}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0}
+.splitter{cursor:col-resize;position:relative;touch-action:none;user-select:none}
+.splitter:after{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--line);transition:background .15s}
+.splitter:hover:after,.splitter.drag:after{background:var(--brand)}
+.splitter:hover:after{width:3px;left:4.5px}
+#main.wide{grid-template-columns:minmax(0,1fr)}
+#main.wide #left,#main.wide #center,#main.wide .splitter{display:none}
+#main.wide .detail{max-width:1080px;margin:0 auto}
+.col-head .head-act{margin-left:auto;display:flex;gap:6px}
 .col-head{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--sub);background:#fafbfd}
 .col-body{flex:1;overflow:auto;min-height:0}
 #search{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;outline:none}
@@ -158,8 +166,8 @@ textarea.note:focus{border-color:var(--brand)}
 .sresult .sp{font-size:11px;color:var(--muted)}
 .sresult .sn{font-size:12px;color:var(--sub);margin-top:2px}
 mark{background:#fff3bf;padding:0 2px;border-radius:2px}
-@media (max-width:1200px){#main{grid-template-columns:230px 1fr 380px}}
-@media (max-width:980px){#main{grid-template-columns:1fr;height:auto}#mapwrap{height:420px}.col{max-height:none}}
+@media (max-width:1200px){#main{grid-template-columns:var(--lw,230px) 12px minmax(0,1fr) 12px var(--rw,380px)}}
+@media (max-width:980px){#main{grid-template-columns:1fr;height:auto}#mapwrap{height:420px}.col{max-height:none}.splitter{display:none}}
 @media print{
   #top,#left,.col-head,#crumb,#maptools,.nav-row,.mastery,.qbtn,.no-print{display:none!important}
   #main{display:block;height:auto;padding:0}
@@ -191,6 +199,7 @@ mark{background:#fff3bf;padding:0 2px;border-radius:2px}
     <div style="padding:8px 10px"><input id="search" placeholder="搜索考点、知识点、题目…"></div>
     <div class="col-body"><div class="tree" id="tree"></div></div>
   </aside>
+  <div class="splitter" id="spLeft" title="拖拽调整知识树宽度，双击恢复默认"></div>
 
   <section class="col" id="center">
     <div id="crumb"></div>
@@ -215,9 +224,12 @@ mark{background:#fff3bf;padding:0 2px;border-radius:2px}
       </div>
     </div>
   </section>
+  <div class="splitter" id="spRight" title="拖拽调整详情面板宽度，双击恢复默认"></div>
 
   <aside class="col" id="right">
-    <div class="col-head">知识点详情</div>
+    <div class="col-head">知识点详情
+      <span class="head-act"><button class="btn mini no-print" id="btnWide" title="加宽详情面板（隐藏知识树与导图），再点一次还原">⤢ 加宽</button></span>
+    </div>
     <div class="col-body"><div class="detail" id="detail"></div></div>
   </aside>
 </div>
@@ -3129,13 +3141,13 @@ var LS_BK = LS_KEY + "_backups", LS_META = LS_KEY + "_meta", BK_MAX = 5;
 var FILE_DB = "kaogong_fs_db", FILE_STORE = "handles", FILE_KEY = "datafile";
 /* 本地文件同步状态：none 未绑定 / ok 已同步 / writing 写入中 / needperm 需重新授权 / unsup 浏览器不支持 / error 失败 / lserr 浏览器存储异常 */
 var FS = { handle:null, name:"", state:"none", msg:"", timer:null, dirty:false, mute:false, lastWrite:0, lastBackup:0 };
-var store = { exam:"guokao", focus:"guokao", sel:"guokao", mastery:{}, notes:{}, wrong:{}, custom:[], edits:{}, collapsed:{}, mapState:{}, mapExpandAll:false, answers:{} };
+var store = { exam:"guokao", focus:"guokao", sel:"guokao", mastery:{}, notes:{}, wrong:{}, custom:[], edits:{}, collapsed:{}, mapState:{}, mapExpandAll:false, answers:{}, ui:{left:270,right:430,wide:false} };
 
 /* ---------- 基础工具 ---------- */
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 /* 只接受白名单字段，避免坏数据冲掉结构 */
-var STORE_TYPES={exam:"string",focus:"string",sel:"string",mastery:"object",notes:"object",wrong:"object",custom:"array",edits:"object",collapsed:"object",mapState:"object",mapExpandAll:"boolean",answers:"object"};
+var STORE_TYPES={exam:"string",focus:"string",sel:"string",mastery:"object",notes:"object",wrong:"object",custom:"array",edits:"object",collapsed:"object",mapState:"object",mapExpandAll:"boolean",answers:"object",ui:"object"};
 function applyStore(s){
   if(!s || typeof s!=="object" || Array.isArray(s)) throw new Error("数据格式不正确（缺少 store 字段）");
   for(var k in STORE_TYPES){
@@ -3309,6 +3321,7 @@ function buildLayout(rootId){
   return {nodes:nodes, links:links, root:r};
 }
 function renderMap(){
+  if(uiState().wide) return; // 加宽详情时导图被隐藏，无需渲染
   var L=buildLayout(store.focus);
   var g=$("mapg"), parts=[];
   L.links.forEach(function(l){
@@ -3341,6 +3354,7 @@ function applyView(){
 }
 function fitMap(){
   var g=$("mapg"), svg=$("map");
+  if(!svg.clientWidth || !svg.clientHeight) return;
   var bb=g.getBBox ? g.getBBox() : {x:0,y:0,width:600,height:400};
   var W=svg.clientWidth||800, H=svg.clientHeight||500;
   var k=Math.min(W/(bb.width+60), H/(bb.height+60), 1.15);
@@ -4180,6 +4194,58 @@ function dataModal(){
 }
 function refreshDataModal(){ if(modalRerender===dataModal) dataModal(); }
 
+/* ---------- 面板宽度：拖拽分隔条调整，记忆到本地 ---------- */
+var UI_DEFAULT={left:270,right:430}, UI_MIN={left:170,right:300};
+function uiState(){
+  if(!store.ui || typeof store.ui!=="object" || Array.isArray(store.ui)) store.ui={};
+  if(typeof store.ui.left!=="number") store.ui.left=UI_DEFAULT.left;
+  if(typeof store.ui.right!=="number") store.ui.right=UI_DEFAULT.right;
+  store.ui.wide=!!store.ui.wide;
+  return store.ui;
+}
+function applyWidths(){
+  var u=uiState(), m=$("main");
+  if(!m) return;
+  u.left=Math.max(UI_MIN.left, Math.min(Math.max(220, Math.round(window.innerWidth*0.5)), u.left));
+  u.right=Math.max(UI_MIN.right, Math.min(Math.max(360, Math.round(window.innerWidth*0.78)), u.right));
+  m.style.setProperty("--lw", u.left+"px");
+  m.style.setProperty("--rw", u.right+"px");
+  m.classList.toggle("wide", u.wide);
+  var bw=$("btnWide"); if(bw) bw.textContent = u.wide? "⤡ 还原" : "⤢ 加宽";
+}
+function initSplitter(el, side){
+  if(!el) return;
+  var start=null, raf=0;
+  el.addEventListener("pointerdown", function(e){
+    if(uiState().wide) return;
+    e.preventDefault();
+    try{ el.setPointerCapture(e.pointerId); }catch(_){}
+    start={x:e.clientX, w:uiState()[side]};
+    el.classList.add("drag");
+    document.body.style.userSelect="none";
+  });
+  el.addEventListener("pointermove", function(e){
+    if(!start) return;
+    var dx=e.clientX-start.x, u=uiState();
+    u[side]=Math.round(side==="left"? start.w+dx : start.w-dx);
+    applyWidths();
+    if(!raf) raf=requestAnimationFrame(function(){ raf=0; fitMap(); });
+  });
+  var end=function(){
+    if(!start) return;
+    start=null; el.classList.remove("drag");
+    document.body.style.userSelect="";
+    applyWidths(); save();
+    renderMap();
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  el.addEventListener("dblclick", function(){
+    uiState()[side]=UI_DEFAULT[side];
+    applyWidths(); save(); renderMap();
+  });
+}
+
 /* ---------- 事件绑定 ---------- */
 function bind(){
   $("examTabs").addEventListener("click", function(e){
@@ -4251,6 +4317,13 @@ function bind(){
   $("btnAdd").onclick=function(){ addNode(); };
   $("btnData").onclick=dataModal;
   $("syncBadge").onclick=dataModal;
+  initSplitter($("spLeft"), "left");
+  initSplitter($("spRight"), "right");
+  $("btnWide").onclick=function(){
+    var u=uiState(); u.wide=!u.wide;
+    applyWidths(); save();
+    if(!u.wide){ renderMap(); fitMap(); }
+  };
   $("btnExport").onclick=exportData;
   $("btnImport").onclick=function(){ $("fileInput").click(); };
   $("fileInput").onchange=function(){ if(this.files[0]) importData(this.files[0]); this.value=""; };
@@ -4281,7 +4354,7 @@ function bind(){
     view.y = my - (my-view.y)*(k/view.k);
     view.k=k; applyView();
   }, {passive:false});
-  window.addEventListener("resize", fitMap);
+  window.addEventListener("resize", function(){ applyWidths(); fitMap(); });
   window.addEventListener("keydown", function(e){ if(e.key==="Escape") closeModal(); });
   // 关闭 / 切走页面前把未写入的改动刷进本地文件
   var flushNow=function(){ if(FS.dirty && FS.handle) flushFile(); };
@@ -4316,6 +4389,7 @@ function refreshQ(key){
 load();
 normalizeAfterLoad();
 bind();
+applyWidths();
 renderAll();
 updateBadge();
 initPersist();
