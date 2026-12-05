@@ -1,0 +1,3952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考公知识点梳理工作台</title>
+<style>
+:root{
+  --bg:#f5f7fa; --panel:#ffffff; --line:#e3e8ef; --text:#1f2733; --sub:#5b6676; --muted:#8a94a6;
+  --brand:#2563eb; --brand-soft:#eaf1ff; --ok:#16a34a; --ok-soft:#e8f7ee; --warn:#d97706; --warn-soft:#fdf3e3;
+  --danger:#dc2626; --danger-soft:#fdecec; --radius:10px;
+  --t-e:#4f46e5; --t-s:#0891b2; --t-m:#059669; --t-p:#d97706; --t-l:#2563eb;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.65}
+button{font-family:inherit;cursor:pointer}
+#top{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+#top h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.5px;white-space:nowrap}
+#top h1 span{color:var(--brand)}
+.exam-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.exam-tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;color:var(--sub)}
+.exam-tab.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.spacer{flex:1}
+.top-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;color:var(--sub)}
+.top-btn:hover{border-color:var(--brand);color:var(--brand)}
+.progress{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+.progress .bar{width:120px;height:8px;border-radius:99px;background:#e9edf3;overflow:hidden}
+.progress .bar i{display:block;height:100%;background:var(--ok)}
+#main{display:grid;grid-template-columns:270px 1fr 430px;gap:12px;padding:12px;height:calc(100vh - 58px)}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.col-head{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--sub);background:#fafbfd}
+.col-body{flex:1;overflow:auto;min-height:0}
+#search{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;outline:none}
+#search:focus{border-color:var(--brand)}
+.tree{padding:6px 4px 20px}
+.tnode{user-select:none}
+.tline{display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.tline:hover{background:#f2f5fa}
+.tline.sel{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.tline .tw{width:14px;text-align:center;color:var(--muted);font-size:11px;flex:none}
+.tline .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.tline .tn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tline .st{font-size:11px;flex:none}
+.tkids{margin-left:16px;border-left:1px dashed #e6eaf1;padding-left:4px}
+.leafcount{font-size:11px;color:var(--muted)}
+#crumb{padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--sub);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#crumb a{color:var(--brand);cursor:pointer;text-decoration:none}
+#crumb a:hover{text-decoration:underline}
+#maptools{padding:6px 12px;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+#maptools button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 8px;font-size:12px;color:var(--sub)}
+#maptools button:hover{border-color:var(--brand);color:var(--brand)}
+#mapwrap{flex:1;position:relative;overflow:hidden;background:
+  radial-gradient(circle,#eef1f6 1px,transparent 1px) 0 0/18px 18px}
+#map{width:100%;height:100%;display:block;cursor:grab}
+#map.drag{cursor:grabbing}
+.legend{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:11px;color:var(--sub);display:flex;gap:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.detail{padding:14px 16px 40px}
+.d-title{font-size:19px;font-weight:700;margin:0 0 6px}
+.d-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#f0f3f8;color:var(--sub)}
+.tag.freq{background:var(--warn-soft);color:var(--warn)}
+.tag.type{background:var(--brand-soft);color:var(--brand)}
+.d-desc{color:var(--sub);background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.note-box{background:#fffbeb;border:1px solid #f6e3b4;color:#8a5a00;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.sec{margin:16px 0 8px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.sec:before{content:"";width:3px;height:14px;background:var(--brand);border-radius:2px}
+.para{margin:0 0 8px;color:#2b3543}
+.klist{margin:0;padding-left:0;list-style:none}
+.klist li{background:#f7f9fc;border-left:3px solid var(--warn);border-radius:0 6px 6px 0;padding:6px 10px;margin-bottom:6px}
+.qcard{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#fff}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.qstem{white-space:pre-wrap;font-family:"Consolas","Microsoft YaHei",monospace;background:#fafbfd;border:1px dashed var(--line);border-radius:8px;padding:10px;margin-bottom:8px;overflow-x:auto}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;margin-bottom:6px;font-size:13px;white-space:pre-wrap;font-family:"Consolas","Microsoft YaHei",monospace}
+.opt:hover{border-color:var(--brand)}
+.opt.pick{border-color:var(--brand);background:var(--brand-soft)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--danger);background:var(--danger-soft)}
+.qbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;font-size:13px;color:var(--sub)}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{opacity:.9;color:#fff}
+.btn.warn{border-color:#f3d19b;color:var(--warn);background:var(--warn-soft)}
+.ans{margin-top:8px;padding:10px;border-radius:8px;background:#f6fbf7;border:1px solid #d7ecd9;white-space:pre-wrap}
+.ans b{color:var(--ok)}
+.xcard{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px;background:#fcfdff}
+.xcard h4{margin:0 0 3px;font-size:13px;color:var(--brand)}
+.xcard p{margin:0;color:var(--sub);font-size:13px}
+.rel{display:flex;flex-direction:column;gap:6px}
+.relitem{border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;background:#fff}
+.relitem:hover{border-color:var(--brand);background:var(--brand-soft)}
+.relitem b{color:var(--brand);font-size:13px}
+.relitem span{display:block;font-size:12px;color:var(--sub)}
+.mastery{display:flex;gap:6px;margin:10px 0 4px}
+.mbtn{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px;font-size:12px;color:var(--sub)}
+.mbtn.on.todo{background:#eef1f6;border-color:#c9d2e0;color:#475569;font-weight:600}
+.mbtn.on.learning{background:var(--warn-soft);border-color:#f3d19b;color:var(--warn);font-weight:600}
+.mbtn.on.mastered{background:var(--ok-soft);border-color:#b7e2c4;color:var(--ok);font-weight:600}
+textarea.note{width:100%;min-height:90px;border:1px solid var(--line);border-radius:8px;padding:8px;font-family:inherit;font-size:13px;resize:vertical;outline:none}
+textarea.note:focus{border-color:var(--brand)}
+.kids-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kidcard{border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;background:#fff}
+.kidcard:hover{border-color:var(--brand);box-shadow:0 2px 8px rgba(37,99,235,.08)}
+.kidcard h4{margin:0 0 4px;font-size:14px;display:flex;align-items:center;gap:6px}
+.kidcard p{margin:0;font-size:12px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nav-row{display:flex;gap:8px;margin-top:16px}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+.modal{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.modal header{padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.modal .mbody{padding:16px;overflow:auto}
+.modal footer{padding:10px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-family:inherit;font-size:13px;outline:none}
+.field textarea{min-height:70px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand)}
+.hint{font-size:12px;color:var(--muted);margin-top:3px}
+.d-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 12px}
+.btn.danger{border-color:#f3c4c4;color:var(--danger);background:#fff}
+.btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.btn.mini{padding:2px 8px;font-size:12px}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.edited{background:#f3e8ff;color:#7c3aed}
+.tline .tedit{opacity:0;flex:none;font-size:12px;color:var(--muted);padding:0 4px;border-radius:4px}
+.tline:hover .tedit{opacity:1}
+.tline .tedit:hover{color:var(--brand);background:#e8eefb}
+.subcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fafbfd}
+.subcard>h5{margin:0 0 8px;font-size:12px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.frow .field{margin-bottom:8px}
+.optrow{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:center;margin-bottom:6px}
+.optrow span{font-size:12px;color:var(--muted);text-align:center}
+.relrow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px;align-items:center}
+.mbody .field input,.mbody .field select,.mbody .field textarea{background:#fff}
+.sresult{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.sresult:hover{background:#f2f5fa}
+.sresult b{color:var(--brand)}
+.sresult .sp{font-size:11px;color:var(--muted)}
+.sresult .sn{font-size:12px;color:var(--sub);margin-top:2px}
+mark{background:#fff3bf;padding:0 2px;border-radius:2px}
+@media (max-width:1200px){#main{grid-template-columns:230px 1fr 380px}}
+@media (max-width:980px){#main{grid-template-columns:1fr;height:auto}#mapwrap{height:420px}.col{max-height:none}}
+@media print{
+  #top,#left,.col-head,#crumb,#maptools,.nav-row,.mastery,.qbtn,.no-print{display:none!important}
+  #main{display:block;height:auto;padding:0}
+  .col{border:none}
+  #right{width:100%}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <h1>考公知识点<span>梳理工作台</span></h1>
+  <div class="exam-tabs" id="examTabs"></div>
+  <div class="spacer"></div>
+  <div class="progress" id="progress"></div>
+  <button class="top-btn" id="btnQuiz">随机抽查</button>
+  <button class="top-btn" id="btnWrong">错题本</button>
+  <button class="top-btn" id="btnAdd">新增知识点</button>
+  <button class="top-btn" id="btnExport">导出</button>
+  <button class="top-btn" id="btnImport">导入</button>
+  <button class="top-btn" id="btnPrint">打印当前</button>
+</header>
+
+<div id="main">
+  <aside class="col" id="left">
+    <div class="col-head">知识树 <span class="leafcount" id="treeCount"></span></div>
+    <div style="padding:8px 10px"><input id="search" placeholder="搜索考点、知识点、题目…"></div>
+    <div class="col-body"><div class="tree" id="tree"></div></div>
+  </aside>
+
+  <section class="col" id="center">
+    <div id="crumb"></div>
+    <div id="maptools">
+      <button id="btnUp">↑ 返回上级</button>
+      <button id="btnExpand">展开全部</button>
+      <button id="btnCollapse">折叠全部</button>
+      <button id="btnFit">适应窗口</button>
+      <button id="btnZoomIn">＋</button>
+      <button id="btnZoomOut">－</button>
+      <span id="mapHint">点击分支节点下钻，点击末端知识点看题目与解析；双击任意节点可直接编辑；滚轮缩放、拖拽平移</span>
+    </div>
+    <div id="mapwrap">
+      <svg id="map"><g id="mapg"></g></svg>
+      <div class="legend">
+        <span><i style="background:var(--t-e)"></i>考试</span>
+        <span><i style="background:var(--t-s)"></i>科目</span>
+        <span><i style="background:var(--t-m)"></i>模块</span>
+        <span><i style="background:var(--t-p)"></i>考点</span>
+        <span><i style="background:var(--t-l)"></i>末端知识点</span>
+        <span><i style="background:var(--ok)"></i>已掌握</span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="col" id="right">
+    <div class="col-head">知识点详情</div>
+    <div class="col-body"><div class="detail" id="detail"></div></div>
+  </aside>
+</div>
+
+<div id="modalRoot"></div>
+<input type="file" id="fileInput" accept=".json" style="display:none">
+
+<script>
+/* ---- 00_core.js ---- */
+/* ============ 考公知识点工作台 · 数据内核 ============ */
+window.KB = { exams: [], lib: {} };
+function N(o) { return o; }
+window.KB.N = N;
+
+/*
+ 节点类型 t：
+   e = 考试类型      s = 科目      m = 模块(一级考点)
+   p = 考点          d = 细分考点    l = 末端知识点（含题目与解析）
+ 字段：
+   id    唯一标识（关联考点靠它跳转）
+   name  名称
+   t     类型
+   desc  该节点概述（卡片上显示）
+   freq  考频：高频 / 中频 / 低频
+   note  {guokao:'国考说明', shengkao:'省考说明', xuandiao:'选调说明', shiye:'事业单位说明'}
+   exams 限定只在某些考试显示，如 ['shengkao','xuandiao']；缺省=全部考试
+   kids  子节点数组
+ 末端知识点（t:'l'）专属：
+   d   讲解正文（字符串数组，每项一段）
+   k   重难点（字符串数组）
+   q   例题 [{s:题干, o:[选项], a:'答案', e:'解析', lv:'基础|进阶'}]
+   x   举一反三 [{t:标题, c:内容}]
+   r   关联考点 [[目标id, 关系说明]]
+*/
+
+
+/* ---- 10_xingce_yanyu.js ---- */
+/* ============ 行测 · 言语理解与表达 ============ */
+KB.lib.xy = N({
+  id: 'xy', t: 'm', name: '言语理解与表达',
+  desc: '行测第一大模块，题量最大（国考 40 题／省考 30-40 题）。考查"读得准、找得快、选得对"：逻辑填空看语境与词语辨析，片段阅读看行文脉络与主题词，语句表达看衔接与顺序。',
+  freq: '高频',
+  note: {
+    guokao: '国考言语共 40 题：逻辑填空约 20 题，片段阅读与语句表达约 20 题；副省级卷另含 2 篇篇章阅读。',
+    shengkao: '联考一般 30-40 题，逻辑填空与片段阅读各占约一半，语句表达 3-5 题，少篇章阅读。',
+    shiye: '事业单位职测言语部分题量较少，侧重逻辑填空与片段阅读，难度略低。'
+  },
+  kids: [
+    N({
+      id: 'xy_lj', t: 'p', name: '逻辑填空',
+      desc: '给出一段含空格的文字，从四个选项中选最恰当的词。核心不是"背词"，而是"找语境提示 + 辨析选项差异"。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'xy_lj_1', t: 'l', name: '语境分析·转折关系',
+          freq: '高频',
+          d: [
+            '逻辑填空的第一原则：先找语境提示信息，再看选项。转折关系是最常考的一类，标志词包括"但是、然而、却、不过、其实、事实上、实际上、殊不知、诚然……但、虽然……但是、尽管……却"。',
+            '判断逻辑：转折词前后的语义应当相反或相对。解题时先圈出转折词，确定"前后语义相反"这一约束，再从选项中挑与前文构成反义关系的词。这一步能直接排除 2 个以上干扰项。',
+            '注意两个易错点：一是"其实、事实上、实际上"也是转折标志，容易被忽略；二是"不是……而是……""与其说……不如说……"属于反向并列，同样要求前后语义相对。'
+          ],
+          k: [
+            '转折之后是重点，答案的语义方向由"转折后"的内容决定',
+            '"其实／事实上／实际上"是隐性转折词，务必圈出',
+            '前后不是简单反义，也可能是"相反相对"（如短暂↔长久、局部↔整体）',
+            '若转折前后填入同一语义的词，说明理解错了逻辑关系'
+          ],
+          q: [
+            {
+              s: '面对基层治理的复杂局面，个别地方习惯于"一刀切"式的简单化管理，看似省事，实则______，不仅没有解决真问题，反而让群众产生抵触情绪。填入划横线部分最恰当的一项是：',
+              o: ['A. 缘木求鱼', 'B. 南辕北辙', 'C. 欲速不达', 'D. 得不偿失'],
+              a: 'B',
+              e: '横线前有"实则"这一隐性转折词，说明横线与前文"看似省事"语义相反，且后文"没有解决真问题，反而让群众抵触"是解释。"南辕北辙"强调行动与目标方向相反，与"一刀切"的简单化管理"方向错了"最贴合。B 正确。A"缘木求鱼"强调方法错误，C"欲速不达"强调过于求快，D"得不偿失"强调收益小于代价，后文均无对应。',
+              lv: '基础'
+            },
+            {
+              s: '数字技术本应成为公共服务的放大器，让办事更便捷。然而在某些窗口，智能化改造却成了"数字门槛"，老年人面对自助终端手足无措。这段文字意在强调：',
+              o: ['A. 数字技术改造的成本过高', 'B. 技术应用与实际需求相背离', 'C. 老年人难以适应数字社会', 'D. 自助终端设备需要升级'],
+              a: 'B',
+              e: '"本应……然而……却"构成典型转折结构，重点在转折后：智能化改造反而成了门槛，说明技术应用方向与群众实际需求背离。B 正确。C 是表面现象，A、D 文段未提及。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '反向并列等同转折', c: '"不是A而是B""与其A不如B""宁可A也不B"都要求前后语义相对，解法与转折一致。' },
+            { t: '转折词不出现时的替代判断', c: '有些文段靠"；"或逗号并列两件事，前后内容相反，也按转折处理，标志是语义上的对立。' },
+            { t: '常考反义词组', c: '短期↔长远、局部↔整体、形式↔实质、治标↔治本、被动↔主动、粗放↔精细。' }
+          ],
+          r: [['xy_lj_2', '同属语境分析，递进与因果的判定方法'], ['xy_pd_2', '片段阅读中转折关系同样是重点判定依据'], ['xy_lj_4', '语境确定方向后，需用词语辨析确定最终选项']]
+        }),
+        N({
+          id: 'xy_lj_2', t: 'l', name: '语境分析·递进与因果关系',
+          freq: '高频',
+          d: [
+            '递进关系标志词："甚至、更、尤其、乃至、进而、不仅……而且、更重要的是、不仅如此"。逻辑要求：后文语义程度比前文更重，因此空格处应选程度更深的词。',
+            '因果关系标志词："因此、所以、因而、导致、使得、之所以……是因为、正因为……才"。逻辑要求：横线与另一分句构成"因—果"或"果—因"，填入的词要与因果链条匹配。',
+            '实战中递进与因果常结合考查：先通过因果确定"横线是结果还是原因"，再通过递进确定"轻重程度"，两步即可锁定答案。'
+          ],
+          k: [
+            '递进＝程度加深，选项必须比前文"更重一档"',
+            '"之所以……是因为"强调原因在后，"因为……所以"强调结果在后',
+            '"导致、使得、造成"后接结果，且多为消极结果',
+            '因果关系中"因"通常是文段重点'
+          ],
+          q: [
+            {
+              s: '基层减负不能止于发文数量的减少，______要改变"以文件落实文件"的运行逻辑，让干部把精力真正放到解决问题上。填入最恰当的一项是：',
+              o: ['A. 而是', 'B. 更', 'C. 因此', 'D. 反而'],
+              a: 'B',
+              e: '前文"不能止于"表示现有程度不够，后文要求更进一步，属递进关系，用"更"衔接最自然。B 正确。A"而是"需与"不是"搭配；C"因此"表因果，与"不能止于"不构成因果；D"反而"表转折，语义不合。',
+              lv: '基础'
+            },
+            {
+              s: '长期忽视基础研究，______我国在若干关键技术领域仍受制于人。填入最恰当的一项是：',
+              o: ['A. 因此', 'B. 以致', 'C. 况且', 'D. 固然'],
+              a: 'B',
+              e: '"长期忽视基础研究"是原因，"关键技术受制于人"是消极结果，用"以致"（表示因上文原因而造成下文结果，多指不好的结果）最恰当。B 正确。A"因此"侧重结论推导，书面语中也可，但"以致"更强调因果相承且结果消极，优于 A；C、D 逻辑不符。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '"以至／以致"辨析', c: '"以至"中性，表程度延伸；"以致"多接不良结果。看到消极结果优先"以致"。' },
+            { t: '递进词也是"程度提示"', c: '"甚至"后面的内容往往就是文段重点，可直接用来预判答案。' },
+            { t: '因果倒置陷阱', c: '选项常把"因"和"果"调换，注意区分"导致"与"源于"。' }
+          ],
+          r: [['xy_lj_1', '转折与递进是逻辑填空最常考的两种关系'], ['xy_lj_3', '并列与解释说明关系'], ['xy_pd_2', '片段阅读同样靠关联词判定重点']]
+        }),
+        N({
+          id: 'xy_lj_3', t: 'l', name: '语境分析·并列关系与解释说明',
+          freq: '高频',
+          d: [
+            '并列关系标志：顿号、逗号并列分句、"和、与、同时、此外、另外、一方面……另一方面、既……又"。逻辑要求：并列成分语义一致或属于同一范畴，因此空格处要与并列的另一项语义相近、感情色彩相同。',
+            '解释说明标志：冒号、破折号、"即、也就是说、可以说、换句话说、如、比如、例如"。逻辑要求：横线内容被后文解释，因此"后文＝横线的同义转述"，直接从解释句中提炼答案。',
+            '这两类关系是"送分题"：只要找到并列项或解释句，答案几乎可以直接抄出来。'
+          ],
+          k: [
+            '并列成分感情色彩必须一致（都是褒义或都是贬义）',
+            '解释说明句是同义替换，答案要点必然在解释句中',
+            '冒号、破折号后必看，往往就是答案所在',
+            '并列还分"正向并列"（语义一致）与"反向并列"（语义相对）'
+          ],
+          q: [
+            {
+              s: '调查研究切忌走马观花、______，只有蹲下身子听真话、看实情，才能拿出有分量的决策参考。填入最恰当的一项是：',
+              o: ['A. 浅尝辄止', 'B. 循序渐进', 'C. 按部就班', 'D. 举一反三'],
+              a: 'A',
+              e: '"走马观花"与横线构成顿号并列，需语义相近且同为贬义。"浅尝辄止"指略微尝试就停止、不深入，与"走马观花"最匹配。A 正确。B、C 为中性，D 为褒义，均不构成并列。',
+              lv: '基础'
+            },
+            {
+              s: '好的政策要"可操作、可核查、可问责"：______，就是不能停留在纸面上，必须有明确的执行主体、衡量标准和责任追究机制。填入最恰当的一项是：',
+              o: ['A. 换句话说', 'B. 相比之下', 'C. 退一步讲', 'D. 换言之有之'],
+              a: 'A',
+              e: '冒号后为解释说明，横线在冒号后的分句开头，需引出对前文"可操作、可核查、可问责"的同义展开。"换句话说"是解释说明标志词。A 正确。B 表比较，C 表让步，D 表述不规范。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '顿号＝最强并列信号', c: '看到顿号立刻找"同义或同范畴词"，是秒杀并列题的关键动作。' },
+            { t: '解释说明的两种形态', c: '一是显性（冒号、破折号、即），二是隐性（横线后整句在解释横线）。' },
+            { t: '并列也考"反义并列"', c: '"有人……有人……""一方面……另一方面……"可能语义相对，需看具体内容。' }
+          ],
+          r: [['xy_lj_1', '转折关系'], ['xy_lj_2', '递进与因果关系'], ['xy_lj_4', '确定语境后进入词语辨析']]
+        }),
+        N({
+          id: 'xy_lj_4', t: 'l', name: '词语辨析·语素联想法',
+          freq: '高频',
+          d: [
+            '当语境无法唯一确定答案时，需要辨析选项差异。最实用的方法是"语素联想法"：把词拆成单个语素，通过其中一个语素的差异判断词义侧重。',
+            '例如"制定／制订"：都有"制"，差异在"定"（确定、决定）与"订"（拟定、修改）——"制定法律、政策"用"定"，"制订计划、方案"用"订"。又如"必须／必需"："须"是副词（必须做），"需"是动词或形容词（必需品）。',
+            '操作步骤：① 找选项中共有语素与差异语素；② 只比较差异语素；③ 结合语境看哪个差异语素更贴合。'
+          ],
+          k: [
+            '只比较差异语素，共性部分不用管',
+            '关注语素的感情色彩、搭配对象、程度轻重',
+            '实词辨析看"搭配对象 + 词义侧重"，虚词辨析看"逻辑关系 + 用法位置"',
+            '积累高频易混词对，比背词典更高效'
+          ],
+          q: [
+            {
+              s: '相关部门应当抓紧______实施细则，明确责任分工，避免政策在执行中变形走样。填入最恰当的一项是：',
+              o: ['A. 制订', 'B. 制定', 'C. 拟定', 'D. 起草'],
+              a: 'B',
+              e: '横线后宾语是"实施细则"，属于需要正式确定、颁布的规则性文件，应用"制定"（定＝确定）。"制订"侧重拟定过程，尚未定稿，与"避免执行走样"的语境（强调要有确定规则）不符。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '生态保护与经济发展的关系，不应是零和博弈，而应______、相辅相成。填入最恰当的一项是：',
+              o: ['A. 相互依存', 'B. 相互依赖', 'C. 彼此依附', 'D. 互为表里'],
+              a: 'A',
+              e: '差异语素在"存"与"赖"："依存"强调共同存在、互为条件，"依赖"强调一方依附另一方（带单向性）。生态与经济是双向互为条件，用"相互依存"更准确，且与后文"相辅相成"呼应。A 正确。C 有贬义（依附），D 指内外关系，不合。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '高频易混词对（一）', c: '制定／制订、必须／必需、截止／截至、权利／权力、启示／启事、反应／反映、树立／竖立。' },
+            { t: '高频易混词对（二）', c: '截止（到某时停止）／截至（统计到某时）、权利（法律赋予）／权力（公权力）、反应（应激）／反映（把情况表现出来）。' },
+            { t: '虚词辨析技巧', c: '关联词看逻辑关系（即使／虽然、尽管／不管），介词看搭配对象（对／对于、关于／至于）。' }
+          ],
+          r: [['xy_lj_5', '搭配与感情色彩是辨析的另一条主线'], ['xy_lj_6', '成语辨析同样依赖语素与误用类型'], ['xy_lj_1', '语境确定方向，辨析确定选项']]
+        }),
+        N({
+          id: 'xy_lj_5', t: 'l', name: '词语辨析·固定搭配与感情色彩',
+          freq: '高频',
+          d: [
+            '固定搭配是"送分点"：汉语中大量词语有约定俗成的搭配对象，如"提高水平、增强能力、改善环境、加强管理、缓解压力、发挥作用、承担责任、履行职责"。',
+            '做题时先看横线前后的"主语 + 谓语 + 宾语"结构，判断该位置需要什么类型的词：横线在谓语位置看动词搭配，在宾语位置看名词搭配。',
+            '感情色彩则看整段文字的态度：文段是肯定、赞扬的，选褒义词；是否定、批评的，选贬义词；客观陈述则选中性词。切忌"只看词义不看色彩"。'
+          ],
+          k: [
+            '动词 + 宾语搭配固定，不可随意替换（提高水平≠增强水平）',
+            '感情色彩必须与文段整体态度一致',
+            '搭配对象错位是常见干扰项设置方式（张冠李戴）',
+            '注意"大词小用""小词大用"造成的语义不当'
+          ],
+          q: [
+            {
+              s: '要下大力气______营商环境，让市场主体有更多获得感。填入最恰当的一项是：',
+              o: ['A. 优化', 'B. 改善', 'C. 提升', 'D. 美化'],
+              a: 'A',
+              e: '"优化营商环境"是固定搭配，也是政策文件中的规范表述，指在现有基础上调整结构、提高质量。"改善"多搭配"民生、条件、关系"，"提升"多搭配"水平、能力、效率"，"美化"仅指外观。A 正确。',
+              lv: '基础'
+            },
+            {
+              s: '个别干部面对群众诉求推诿扯皮、敷衍塞责，这种______的做法严重损害了政府公信力。填入最恰当的一项是：',
+              o: ['A. 谨慎', 'B. 审慎', 'C. 轻率', 'D. 稳健'],
+              a: 'C',
+              e: '文段整体是批评态度，需填贬义词。"轻率"指做事不慎重、随便，与"推诿扯皮、敷衍塞责"呼应且为贬义。C 正确。A、B 为褒义，D 为褒义，均与文段感情色彩不符。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '固定搭配速记表', c: '提高水平、增强意识、改善民生、加强领导、缓解矛盾、发挥优势、履行职能、承担责任、推进改革、健全机制。' },
+            { t: '色彩错位典型', c: '"无所不为"（贬）常被误当"无所不能"（褒）；"处心积虑"（贬）常被误当"殚精竭虑"（褒）。' },
+            { t: '搭配的"对象层级"', c: '"改善"多用于具体可感的事物，"优化"多用于结构、流程、环境等系统性对象。' }
+          ],
+          r: [['xy_lj_4', '语素联想法解决词义侧重问题'], ['xy_lj_6', '成语的感情色彩与对象误用更突出'], ['xy_lj_3', '并列关系常与色彩一致性同时考查']]
+        }),
+        N({
+          id: 'xy_lj_6', t: 'l', name: '成语辨析·三大误用类型',
+          freq: '高频',
+          d: [
+            '成语题的错误选项高度集中于三类：① 望文生义——按字面意思理解，如"首当其冲"实指最先受到冲击或灾难，不是"首先做某事"；② 褒贬误用——如"处心积虑"（贬）被当褒义用；③ 对象误用——如"汗牛充栋"只形容书多，不能形容人多。',
+            '此外还有"语义重复"（如"忍俊不禁地笑""凯旋而归"）和"程度轻重不当"（如"罄竹难书"用于一般缺点）。',
+            '解题策略：先看语境逻辑（转折/递进/并列）定方向，再逐项用"字面意思是否可推出""感情色彩是否匹配""适用对象是否对应"三把尺子排除。'
+          ],
+          k: [
+            '望文生义是第一大杀手，务必按词典义而非字面义判断',
+            '褒贬色彩是排除干扰项最快的尺子',
+            '注意适用对象（人/物/事、个体/群体、具体/抽象）',
+            '语义重复与"程度过重"同样是常见设错方式'
+          ],
+          q: [
+            {
+              s: '面对群众诉求，个别部门相互推诿，问题长期得不到解决，群众对此______。填入最恰当的一项是：',
+              o: ['A. 怨声载道', 'B. 怨天尤人', 'C. 望洋兴叹', 'D. 侧目而视'],
+              a: 'A',
+              e: '"怨声载道"形容人民群众普遍强烈不满，适用对象为群体，与"群众对此"匹配。A 正确。B"怨天尤人"指遇到挫折时埋怨客观条件、归咎他人，主语通常是个人；C"望洋兴叹"指因力量不足而无可奈何；D"侧目而视"指不敢正视、表示畏惧或愤恨，均不合语境。',
+              lv: '基础'
+            },
+            {
+              s: '下列句子中成语使用恰当的一项是：',
+              o: ['A. 这项改革涉及面广，需要各部门协同推进，绝不能首当其冲地各自为战。', 'B. 他为人处世光明磊落，对待同事更是虚怀若谷，深受大家敬重。', 'C. 展馆内游客汗牛充栋，展厅气氛十分热烈。', 'D. 面对突发险情，救援人员处心积虑地制定方案，最终成功转移群众。'],
+              a: 'B',
+              e: 'B 项"虚怀若谷"形容谦虚，与"光明磊落""深受敬重"一致，使用恰当。A 项"首当其冲"指最先受到冲击或灾难，此处想表达"带头"，属望文生义；C 项"汗牛充栋"只能形容书籍极多，用于游客属对象误用；D 项"处心积虑"为贬义，用于救援人员感情色彩错误。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '望文生义高频成语', c: '首当其冲（最先受冲击）、差强人意（大体满意）、万人空巷（人都出来了）、明日黄花（过时事物）、不刊之论（不可改动的言论）、文不加点（写文章快）。' },
+            { t: '褒贬易混成语', c: '处心积虑（贬）／殚精竭虑（褒）、无所不为（贬）／无所不能（褒）、趋之若鹜（贬）／纷至沓来（中性）。' },
+            { t: '对象易错成语', c: '汗牛充栋（书）、美轮美奂（建筑）、巧夺天工（人工制品）、妙手回春（医生）、相敬如宾（夫妻）。' }
+          ],
+          r: [['xy_lj_5', '感情色彩辨析的通用方法'], ['xy_lj_4', '语素联想法同样适用于成语'], ['xy_lj_1', '成语题也要先判语境逻辑']]
+        })
+      ]
+    }),
+    N({
+      id: 'xy_pd', t: 'p', name: '片段阅读',
+      desc: '给出一段 150-300 字的文字，问中心思想、细节正误、标题或词句含义。核心是抓"主题词 + 行文脉络"。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'xy_pd_1', t: 'l', name: '中心理解·主题词筛选法',
+          freq: '高频',
+          d: [
+            '主题词是文段反复围绕的核心话题。正确选项必须包含主题词，偏离主题词的选项可直接排除。这是最快、最稳的第一道筛子。',
+            '找主题词的方法：① 看高频出现的名词性词语（出现 2 次以上）；② 看文段首句和尾句的核心主语；③ 看关联词引导的重点句中的主语。',
+            '注意"主题词替换"：选项常把主题词换成近义词或上下位概念（如"基层治理"换成"社会治理"），属正确选项；若换成无关概念，则为干扰项。'
+          ],
+          k: [
+            '主题词必须贯穿全文，只出现一次的词一般不是主题词',
+            '选项缺主题词或主题词偏移，直接排除',
+            '主题词的同义替换、上位概念可视为正确',
+            '文段有多个并列话题时，主题词是它们的共同上位概念'
+          ],
+          q: [
+            {
+              s: '乡村要振兴，产业是基础。但产业不能千村一面地照搬城市模式，而应立足本地资源禀赋，走特色化、差异化路子。实践证明，那些把"土特产"做成大产业的乡村，往往既留住了人，也留住了乡愁。这段文字意在说明：',
+              o: ['A. 产业振兴是乡村振兴的基础', 'B. 乡村产业振兴应因地制宜走特色之路', 'C. 发展"土特产"是乡村产业振兴的通用模式', 'D. 乡村人口流失问题亟需解决'],
+              a: 'B',
+              e: '主题词是"乡村产业振兴"和"特色化、差异化"，文段先承认产业重要，再转折强调"不能照搬、应立足本地资源禀赋"，尾句举例佐证。B 完整覆盖主题词与重点。A 只对应首句、非重点；C 把举例当结论，且"通用模式"与"差异化"相反；D 无中生有。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '主题词 + 重点句 = 答案', c: '两步法：先划主题词排除偏题项，再看关联词确定重点句，双保险。' },
+            { t: '并列结构的特殊处理', c: '文段若为并列结构（无明显关联词），答案需"全面概括"，只概括其中一个方面的选项是干扰项。' },
+            { t: '主题词也可以是"问题"', c: '有些文段主题词是某个社会问题，答案应是对该问题的分析或对策。' }
+          ],
+          r: [['xy_pd_2', '行文脉络法与主题词法配合使用'], ['xy_pd_3', '细节判断题同样依赖主题词定位'], ['xy_pd_4', '标题拟定本质是中心理解的变形']]
+        }),
+        N({
+          id: 'xy_pd_2', t: 'l', name: '中心理解·行文脉络（总分/转折/因果/对策）',
+          freq: '高频',
+          d: [
+            '行文脉络即作者的写作结构。四种最高频结构：① 总—分（首句是中心句）；② 分—总（尾句是中心句）；③ 转折结构（转折后是重点）；④ 提出问题—分析问题—解决问题（对策句是重点）。',
+            '对策句标志："应该、必须、需要、亟待、唯有……才、应、宜、关键在于、根本出路"。若文段结尾是对策，答案优先选对策项；若文段只提问题不给对策，则答案是"问题本身"。',
+            '关键判断：文段若"提出问题 + 分析原因"而没有对策，正确答案是"问题"，不要自己编对策；反之若文段给出了对策，正确答案必须是对策，不能只概括问题。'
+          ],
+          k: [
+            '有对策选对策，无对策选问题',
+            '转折后是重点，因果中"因"是重点',
+            '总分结构看首句，分总结构看尾句',
+            '"关键在于、根本在于、核心是"后必是重点'
+          ],
+          q: [
+            {
+              s: '城市更新中，一些地方热衷于大拆大建，把老街老巷一律推倒重来。历史街区的价值不仅在于建筑本身，更在于其承载的生活方式与集体记忆，一旦拆除便不可再生。因此，城市更新必须从"拆建"转向"织补"，在保留肌理的前提下改善功能。这段文字意在强调：',
+              o: ['A. 城市更新应避免大拆大建', 'B. 历史街区具有不可再生的文化价值', 'C. 城市更新应转向"织补式"保护与改善', 'D. 城市更新需要兼顾经济发展与文化保护'],
+              a: 'C',
+              e: '文段结构为"提出问题（大拆大建）—分析原因（历史街区价值不可再生）—解决问题（转向织补）"，尾句"因此……必须"是对策句，为重点。C 准确概括对策。A 只否定问题、未含对策；B 是分析部分；D"兼顾经济"文段未提及。',
+              lv: '基础'
+            },
+            {
+              s: '公共文化服务"最后一公里"之所以难以打通，根本原因在于供给与需求之间存在信息不对称：群众不知道有什么服务，机构不知道群众需要什么。破解这一难题，关键在于建立以群众需求为导向的供给机制。这段文字重在说明：',
+              o: ['A. 公共文化服务存在供需信息不对称', 'B. 打通"最后一公里"需要建立需求导向的供给机制', 'C. 群众参与公共文化服务的意识不足', 'D. 公共文化服务供给总量仍然不足'],
+              a: 'B',
+              e: '"根本原因在于"引出原因分析，"关键在于"引出对策，对策是重点。B 正确。A 只是原因，C、D 无中生有。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '对策的"变形"', c: '正确选项常把对策换成"应……""需要……""通过……实现……"的形式，本质不变。' },
+            { t: '警惕"过度推断"', c: '文段未提对策时，选项若出现"应加强立法""需完善制度"等，往往是过度推断。' },
+            { t: '因果结构中的重点', c: '"之所以……是因为"重点在"因为"；"因为……所以"重点在"所以"。' }
+          ],
+          r: [['xy_pd_1', '主题词筛选'], ['xy_lj_1', '关联词判定方法互通'], ['xy_pd_3', '细节判断的设错方式']]
+        }),
+        N({
+          id: 'xy_pd_3', t: 'l', name: '细节判断·四大设错方式',
+          freq: '中频',
+          d: [
+            '细节判断题问"下列说法正确/错误的是"。干扰项的设错方式高度固定：① 无中生有（文段完全没提）；② 偷换概念（把 A 换成 B，或扩大/缩小范围）；③ 混淆时态（把"正在/将要"说成"已经"，或反之）；④ 强加因果（把并列或先后关系说成因果）。',
+            '此外还有"绝对化表述"（唯一、全部、必然、一定）多为错误项，"相对化表述"（可能、有助于、往往）多为正确项——但不能仅凭此判断。',
+            '做题方法：先看选项关键词，回文段定位原句，逐字比对。遇到"数字、时间、主体、程度"尤其要核。'
+          ],
+          k: [
+            '无中生有和偷换概念是最常见的两类错误',
+            '时态词（已/正/将）、范围词（部分/全部）、程度词（更/最）重点核对',
+            '"唯一、全部、一定、必然"等绝对表述多为干扰',
+            '定位原句后逐字比对，不能靠印象'
+          ],
+          q: [
+            {
+              s: '根据文段，下列说法正确的是：我国已建成全球规模最大的高等教育体系，但结构性问题依然突出：部分高校专业设置与产业需求脱节，同质化倾向明显。',
+              o: ['A. 我国高等教育规模已居世界首位且结构合理', 'B. 高校专业设置与产业需求脱节问题仍然存在', 'C. 高校同质化问题已得到有效解决', 'D. 产业升级导致高校专业设置滞后'],
+              a: 'B',
+              e: 'B 与原文"部分高校专业设置与产业需求脱节"一致。A"结构合理"与"结构性问题突出"矛盾；C"已得到解决"与"依然突出"矛盾；D 属强加因果，文段未说脱节由产业升级导致。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '相对与绝对', c: '"往往、可能、有助于"倾向正确；"必然、全部、唯一、彻底"倾向错误，但需回原文验证。' },
+            { t: '偷换主体', c: '把"部分高校"说成"高校"，把"某地"说成"全国"，是最隐蔽的偷换。' },
+            { t: '混淆充分必要', c: '"只要……就""只有……才"互换，会改变逻辑强度。' }
+          ],
+          r: [['xy_pd_1', '主题词定位'], ['pd_lj_3', '加强削弱论证中同样要警惕偷换概念'], ['xy_pd_5', '词句理解题也需回原文定位']]
+        }),
+        N({
+          id: 'xy_pd_4', t: 'l', name: '标题拟定',
+          freq: '中频',
+          d: [
+            '标题题本质是中心理解题，但要求更凝练。判断标准：① 必须包含主题词；② 要体现文段重点（对策或核心观点）；③ 表述简洁、有吸引力，不出现具体数据或举例。',
+            '常见错误：① 偏离主题词；② 只概括文段某一部分（片面）；③ 过度拔高（上升到文段未涉及的高度）；④ 表述冗长、像句子而不像标题。',
+            '新闻报道类文段的标题强调"最新事实"；说明文强调"说明对象 + 特征"；议论文强调"论点"。'
+          ],
+          k: [
+            '标题 = 主题词 + 重点，缺一不可',
+            '排除含具体举例、数据、个案的选项',
+            '排除"意义、价值、重要性"类空泛标题',
+            '新闻类标题要突出时效性和核心事实'
+          ],
+          q: [
+            {
+              s: '为文段拟标题：城市书房、24 小时自助图书馆、社区阅览室……近年来，"家门口的图书馆"不断增多。它们不只是借书的地方，更是社区的公共客厅：老人在这里下棋聊天，孩子在这里写作业，年轻人在这里自习办公。公共阅读空间正从"藏书处"变成"生活场"。',
+              o: ['A. 城市书房建设方兴未艾', 'B. 公共阅读空间的功能正在延伸', 'C. 社区公共文化服务的重要性', 'D. 图书馆如何走进社区'],
+              a: 'B',
+              e: '文段主题词是"公共阅读空间"，重点是尾句"从藏书处变成生活场"，即功能延伸。B 完整覆盖。A 只涉及举例（城市书房）；C 空泛拔高；D 变成对策且文段未讨论"如何走进"。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '标题的"三秒检验"', c: '把标题代入文段，看是否能让读者预知全文内容；能则正确，不能则排除。' },
+            { t: '警惕"对策型标题"陷阱', c: '文段是说明性的，选项给"应如何做"，属于过度推断。' },
+            { t: '标题与中心句的差别', c: '中心句可以长，标题必须短；可用动宾结构压缩中心句。' }
+          ],
+          r: [['xy_pd_1', '主题词法'], ['xy_pd_2', '行文脉络法'], ['xy_jb_2', '语句填充与标题同属"概括压缩"类']]
+        }),
+        N({
+          id: 'xy_pd_5', t: 'l', name: '词句理解',
+          freq: '低频',
+          d: [
+            '词句理解题问"文中画线词/句指的是"。核心方法：就近原则——答案在画线词的前一句或后一句，尤其是冒号、破折号、"即""也就是说"之后。',
+            '若画线词是代词（这、其、该、此），则向前找指代对象；若画线句是比喻或抽象表述，则找其"本义"所在的具体解释。',
+            '注意：答案通常是"同义转述"，很少原词照搬；若选项照抄原文但范围扩大或缩小，反而可能是干扰项。'
+          ],
+          k: [
+            '就近原则：答案在画线处前后一两句',
+            '代词指代题向前找',
+            '比喻、拟人等修辞需还原为本义',
+            '警惕"字面解释"，抽象表述往往有具体所指'
+          ],
+          q: [
+            {
+              s: '"技术进步是把双刃剑"这句话中的"双刃剑"在文中最可能指：技术在提升效率的同时，也可能带来隐私泄露、算法歧视等风险。',
+              o: ['A. 技术具有两面性，兼具利与弊', 'B. 技术发展速度过快', 'C. 技术将被更先进的技术取代', 'D. 技术应用需要高成本投入'],
+              a: 'A',
+              e: '"双刃剑"是比喻，后半句"提升效率的同时也可能带来风险"正是其本义，即技术兼具利与弊。A 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '指代题秒杀法', c: '"这""其""该"等代词，答案 90% 在前一句的主语或宾语。' },
+            { t: '修辞还原', c: '"绊脚石""助推器""最后一公里"等比喻词，都要找文段中的具体所指。' }
+          ],
+          r: [['xy_pd_3', '细节判断同样需要回原文定位'], ['xy_lj_3', '解释说明关系是词句理解的基础']]
+        })
+      ]
+    }),
+    N({
+      id: 'xy_jb', t: 'p', name: '语句表达',
+      desc: '语句排序、语句填充、接语选择。考查句子之间的逻辑衔接与顺序安排。',
+      freq: '中频',
+      kids: [
+        N({
+          id: 'xy_jb_1', t: 'l', name: '语句排序',
+          freq: '中频',
+          d: [
+            '排序题不要通读全文再排，效率低。正确做法是"看首句 + 找捆绑 + 定顺序"三步。',
+            '第一步看首句：不能作为首句的句子有——含指代词（这、其、该、这些）、含关联词后半部分（但是、因此、而且、同时）、含具体举例（ 例如、比如）。',
+            '第二步找捆绑：看哪些句子必须相邻——指代词与被指代对象、关联词配对（不但……而且、虽然……但是、因为……所以）、时间/逻辑顺序。',
+            '第三步定顺序：话题一致原则（同一话题的句子放一起）、时间顺序（古→今）、逻辑顺序（提出→分析→解决）。'
+          ],
+          k: [
+            '指代词、关联词后半、举例句不能作首句',
+            '捆绑关系是最强线索：代词紧跟被指代对象',
+            '"但、然而、因此、而且"等关联词的后半句必在后面',
+            '同一话题的句子应集中，不宜跳跃'
+          ],
+          q: [
+            {
+              s: '将以下句子排序：①然而，这种"重建设、轻运营"的倾向，导致不少设施建成后闲置 ②近年来，各地农村文化设施建设投入持续加大 ③建成之后如何用起来、管起来，考验的是治理能力 ④文化广场、农家书屋、文化活动室相继建成 ⑤硬件上去了，软件没跟上，惠民效果就会打折扣。最恰当的顺序是：',
+              o: ['A. ②④①③⑤', 'B. ②④⑤①③', 'C. ④②①⑤③', 'D. ②①④③⑤'],
+              a: 'A',
+              e: '②"近年来……投入持续加大"是背景，适合作首句；④具体说明建成哪些设施，紧承②；①含"然而"转折，不能作首句，承接④；③提出"建成后如何用、管"的问题；⑤进一步说明后果作结。故②④①③⑤，A 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '首句排除法可秒 1-2 项', c: '四个选项若首句相同，看第二句；若首句不同，先排除含指代词/关联词/举例的选项。' },
+            { t: '"时间词"是排序金线', c: '古/今、先/后、起初/后来/如今，出现在两句中基本就能定顺序。' },
+            { t: '捆绑优于顺序', c: '先确定必须相邻的句子对，再排整体顺序，比从头排更稳。' }
+          ],
+          r: [['xy_jb_2', '语句填充与排序同考衔接逻辑'], ['xy_jb_3', '接语选择考"下文话题"'], ['xy_lj_1', '关联词判断是排序的核心工具']]
+        }),
+        N({
+          id: 'xy_jb_2', t: 'l', name: '语句填充与接语选择',
+          freq: '中频',
+          d: [
+            '语句填充：题干给一段话留空，四个选项填入。核心看"横线位置 + 前后文逻辑"。横线在段首＝总起句；横线在段中＝过渡句，需承上启下；横线在段尾＝总结句或对策句。',
+            '接语选择：问"接下来最可能讲什么"。核心原则：话题一致 + 顺序合理。答案必须是上文最后一句（重点句）所引出的下一话题，不能跳跃到其他话题，也不能重复上文已讲内容。',
+            '常见干扰：① 话题偏移；② 重复上文；③ 过度推断（上升到无关领域）。'
+          ],
+          k: [
+            '横线在段尾时，常为总结句或对策句',
+            '接语选择重点看文段最后一句的话题',
+            '答案必须与上文话题一致，不能跳跃',
+            '排除重复上文内容或明显偏离主题的选项'
+          ],
+          q: [
+            {
+              s: '数字技术为传统文化传播提供了新载体。短视频、虚拟现实让文物"活"起来，也让年轻人走近非遗。但技术只是手段，______，才能让传统文化真正走进人心。填入最恰当的一句是：',
+              o: ['A. 只有加大技术研发投入', 'B. 只有把技术优势与文化内涵结合起来', 'C. 只有吸引更多年轻人参与', 'D. 只有降低传播成本'],
+              a: 'B',
+              e: '横线在段尾，且前有"技术只是手段"，需承接"手段"并引出"文化内涵"这一根本，组成"只有……才"的必要条件。B 既承上（技术）又启下（文化内涵）。A、C、D 均只强调单一方面，无法与"技术只是手段"形成完整逻辑。',
+              lv: '基础'
+            },
+            {
+              s: '文段：老旧小区改造涉及居民切身利益，改造什么、怎么改造，居民最有发言权。因此，改造全过程都应畅通居民参与渠道，让群众从"旁观者"变为"参与者"。接下来最可能讲的是：',
+              o: ['A. 老旧小区改造的资金来源', 'B. 各地畅通居民参与渠道的具体做法', 'C. 老旧小区改造的历史沿革', 'D. 物业管理的市场化改革'],
+              a: 'B',
+              e: '文段尾句重点是"畅通居民参与渠道"，接语应承接该话题并展开具体做法。B 正确。A 话题偏移（资金），C 重复历史背景，D 偏离主题。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '横线位置决定功能', c: '段首总起、段中过渡、段尾总结或对策，判断功能后按功能选句。' },
+            { t: '接语题看"尾句"', c: '只有最后一句是新的信息，其余都是铺垫。' },
+            { t: '排除"已经讲过"', c: '若选项内容与上文重复，直接排除。' }
+          ],
+          r: [['xy_jb_1', '语句排序'], ['xy_jb_3', '接语选择'], ['xy_pd_4', '同属概括压缩类题型']]
+        }),
+        N({
+          id: 'xy_jb_3', t: 'l', name: '接语选择·话题一致原则',
+          freq: '低频',
+          d: [
+            '接语选择题型单独强调"话题一致"：文段最后一句的核心话题（主语或宾语）就是下文的起点。',
+            '判断步骤：① 划出尾句主语和谓语；② 找出"新出现"或"待展开"的概念；③ 选项必须围绕该概念展开。',
+            '若尾句是问句，则下文必是答案；若尾句是"关键是……"，则下文讲具体做法；若尾句列举了 A、B、C，则下文可能分别展开。'
+          ],
+          k: [
+            '尾句的新概念是接语的核心',
+            '尾句是问句，下文必回答',
+            '尾句是对策，下文讲具体举措',
+            '排除与尾句无直接关联的选项'
+          ],
+          q: [
+            {
+              s: '文段：传统村落保护不能只靠"输血"。许多村落靠着财政补贴维持运转，一旦补贴停止，房屋照旧破败。真正可持续的保护，必须让村落具备"造血"能力。那么，______。',
+              o: ['A. 传统村落保护的资金缺口有多大', 'B. 如何让传统村落形成自我造血的产业支撑', 'C. 传统村落的历史文化价值有哪些', 'D. 财政补贴制度如何规范'],
+              a: 'B',
+              e: '尾句是问句"如何让村落具备造血能力"，下文必须回答。B 直接回应，是接语。A、D 回到资金话题，C 偏离到价值，均排除。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '问句即答案方向', c: '尾句设问的接语题，正确选项基本就是对该问句的直接回答。' },
+            { t: '"关键在于"后的展开', c: '若尾句是"关键在于X"，下文一般讲 X 的具体实现方式。' }
+          ],
+          r: [['xy_jb_2', '语句填充与接语选择'], ['xy_pd_2', '对策句的判定']]
+        })
+      ]
+    }),
+    N({
+      id: 'xy_pz', t: 'p', name: '篇章阅读',
+      desc: '国考副省级独有：2 篇 1000 字左右的材料，每篇 5 题。题量与时间要精打细算。',
+      freq: '低频',
+      exams: ['guokao', 'xuandiao'],
+      kids: [
+        N({
+          id: 'xy_pz_1', t: 'l', name: '篇章阅读·三遍阅读法',
+          freq: '低频',
+          d: [
+            '篇章阅读时间紧（国考建议每篇 8-10 分钟），切忌通读后再逐题找。推荐"三遍法"：第一遍读题干，划关键词，明确要回原文找什么（40 秒）；第二遍带着问题读材料，边读边标注关键句、关联词、主题词（3-4 分钟）；第三遍按题定位，回原文比对（每题 1 分钟）。',
+            '题目顺序通常与材料顺序一致，可按序做题，遇到难题先跳过。',
+            '题型与片段阅读完全一致（中心理解、细节判断、词句理解、标题、语句填空），只是需要在长材料中定位，因此"标注主题词和关联词"是提速关键。'
+          ],
+          k: [
+            '先读题干再读材料，带着问题找答案',
+            '标注主题词、关联词、观点句、转折句',
+            '题目顺序一般与材料顺序一致，按序做',
+            '难题跳过，控制在每篇 10 分钟内'
+          ],
+          q: [
+            {
+              s: '（篇章阅读）关于"数字人文"的表述，下列说法与原文相符的是：数字人文并非简单地把纸质文献扫描上网，而是通过数据关联与计算分析，揭示文献之间原本难以察觉的关系。它的价值不在于替代传统研究，而在于为传统研究提供新的观察视角。',
+              o: ['A. 数字人文将取代传统人文研究', 'B. 数字人文的核心是文献数字化扫描', 'C. 数字人文通过数据关联揭示文献间的隐蔽关系', 'D. 数字人文主要应用于古籍修复'],
+              a: 'C',
+              e: '原文明确"通过数据关联与计算分析，揭示文献之间原本难以察觉的关系"，C 与之一致。A 与"不在于替代"矛盾；B 与"并非简单扫描上网"矛盾；D 无中生有。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '篇章题与片段题同源', c: '把篇章拆成若干片段，每道题就是一次片段阅读，方法完全通用。' },
+            { t: '定位技巧', c: '用题干中的专有名词、数字、时间作定位词，回原文快速扫描。' },
+            { t: '时间预算', c: '国考副省级 2 篇共 10 题，建议总用时不超过 18 分钟。' }
+          ],
+          r: [['xy_pd_1', '主题词法'], ['xy_pd_3', '细节判断'], ['xy_jb_1', '语句排序在篇章中也常考']]
+        })
+      ]
+    })
+  ]
+});
+
+/* ---- 11_xingce_shuliang.js ---- */
+/* ============ 行测 · 数量关系 ============ */
+KB.lib.sl = N({
+  id: 'sl', t: 'm', name: '数量关系',
+  desc: '行测"性价比最低但拉分最狠"的模块。国考 15 题、省考 10-20 题。建议策略：先做 5-8 道有把握的题，其余靠蒙同一选项。核心是"方法选对，计算量就小"。',
+  freq: '中频',
+  note: {
+    guokao: '国考 15 题，全部为数学运算（数字推理已取消）。副省级与地市级题量相同。',
+    shengkao: '联考一般 10-15 题，部分省份（江苏、浙江、广东）保留数字推理 5 题。',
+    shiye: '事业单位职测数量关系题量少（5-10 题），难度偏低，工程、行程、经济利润是重点。'
+  },
+  kids: [
+    N({
+      id: 'sl_method', t: 'p', name: '常用解题方法',
+      desc: '数量关系不靠硬算，靠"方法降维"。这三种方法是所有题型的地基。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'sl_1', t: 'l', name: '代入排除法',
+          freq: '高频',
+          d: [
+            '当题目"问的是具体数值"（多少人、多少天、多少钱），且选项是具体数字时，优先考虑代入排除。直接从最小或最特殊的选项开始代，验证一个条件就排除一项，往往 1-2 次即可锁定。',
+            '适用特征：① 题目条件多、方程难列；② 出现"至少、最小、恰好、整数"等约束；③ 选项是具体数值且差距较大。',
+            '进阶技巧：先代入"最可能错"的选项（如涉及整数约束的），而不是从头按顺序代。'
+          ],
+          k: [
+            '问具体数值 + 选项为具体数字 → 优先代入',
+            '优先代入满足"整数、倍数、奇偶"约束的选项',
+            '代入时逐条验证条件，一条不符即排除',
+            '注意题目问的是"最小"还是"所有可能"'
+          ],
+          q: [
+            {
+              s: '一个三位数，除以 5 余 2，除以 7 余 3。则这个三位数最小是：',
+              o: ['A. 87', 'B. 122', 'C. 137', 'D. 152'],
+              a: 'B',
+              e: '代入验证：A 项 87÷5=17 余 2，87÷7=12 余 3，条件都满足，但 87 是两位数，不符合"三位数"，是典型陷阱。B 项 122÷5=24 余 2，122÷7=17 余 3，且为三位数，符合。C 项 137÷5=27 余 2，137÷7=19 余 4，不符。D 项 152÷5 余 2，152÷7=21 余 5，不符。故选 B。也可用同余法：满足条件的数为 17+35k，三位数最小即 17+35×3=122。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '代入顺序有讲究', c: '若题目要求"最小"，从最小选项代起；若要求"最大"，从最大选项代起。' },
+            { t: '代入可与整除结合', c: '先用倍数、奇偶特性排除 1-2 个选项，再代入剩下的，能省一半时间。' }
+          ],
+          r: [['sl_2', '数字特性法可先排除再代入'], ['sl_3', '方程法与代入法是互补关系'], ['pd_lj_2', '真假推理中的假设法同理']]
+        }),
+        N({
+          id: 'sl_2', t: 'l', name: '数字特性法（奇偶/倍数/余数）',
+          freq: '高频',
+          d: [
+            '不用列方程，只用整除关系就能锁定答案。三大工具：① 奇偶特性：加减法"同奇同偶则为偶，一奇一偶则为奇"，乘法"有偶则偶"；② 倍数特性：若 a:b=3:5，则 a 是 3 的倍数、b 是 5 的倍数、a+b 是 8 的倍数；③ 余数特性：出现"余数相同""差同"时用最小公倍数。',
+            '经典模型"差同"：若 n÷3 余 2、n÷5 余 4、n÷7 余 6，即 n 除以各数都差 1，则 n+1 是 3、5、7 的公倍数。',
+            '实战口诀：看到"比例、百分数、分数"→想倍数；看到"余数、平均分"→想整除。'
+          ],
+          k: [
+            '和差同性：a+b 与 a-b 奇偶相同',
+            '比例关系直接转化为倍数整除条件',
+            '"都差 1"用最小公倍数减 1，"余数相同"用最小公倍数加余数',
+            '奇偶与倍数可叠加使用排除选项'
+          ],
+          q: [
+            {
+              s: '某单位组织职工分组活动，每 3 人一组多出 2 人，每 5 人一组多出 4 人，每 7 人一组多出 6 人。则该单位至少有职工：',
+              o: ['A. 104 人', 'B. 105 人', 'C. 119 人', 'D. 209 人'],
+              a: 'A',
+              e: '三个条件都是"差 1"，即人数加 1 后能被 3、5、7 整除。3、5、7 的最小公倍数为 105，故最少为 105-1=104 人。A 正确。B 项 105 人加 1 为 106，不能被 3 整除；C、D 均非最小。',
+              lv: '基础'
+            },
+            {
+              s: '甲、乙两人共购买 45 件商品，甲买的比乙多，已知甲买的是偶数件，乙买的是奇数件。则甲最少买了：',
+              o: ['A. 22 件', 'B. 24 件', 'C. 26 件', 'D. 28 件'],
+              a: 'B',
+              e: '总件数 45 为奇数，一奇一偶相加为奇数，与条件自洽。甲比乙多且总数 45，则甲>22.5，即甲≥23；甲为偶数，故甲最小为 24，此时乙为 21（奇数），符合所有条件。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '"比例→倍数"转化表', c: '甲:乙=3:5 → 甲=3k、乙=5k，和=8k，差=2k；甲占 3/8 → 总数是 8 的倍数。' },
+            { t: '"余同"模型', c: 'n÷3 余 2、n÷5 余 2 → n-2 是 15 的倍数。' },
+            { t: '奇偶秒杀', c: '若题目中出现"共 45 件、每件 2 元"等，可直接用奇偶排除一半选项。' }
+          ],
+          r: [['sl_1', '先特性排除再代入'], ['sl_9', '容斥问题常配合奇偶与倍数'], ['zl_4', '资料分析中的增长量计算也用倍数特性']]
+        }),
+        N({
+          id: 'sl_3', t: 'l', name: '方程法与赋值法',
+          freq: '高频',
+          d: [
+            '方程法：未知数个数等于独立等式个数时最直接。设未知数时优先设"中间量"或"所求量"，避免设过多变量。',
+            '赋值法：题目只给"比例、百分数、倍数"不给具体量时，人为赋一个方便计算的值。常用赋值：时间型工程题赋"工作总量为时间的最小公倍数"；经济题赋"进价为 100"；行程题赋"路程为速度的最小公倍数"。',
+            '判断用哪个：出现"效率比、速度比、比例关系"→赋值；出现"具体人数、具体金额"→方程。'
+          ],
+          k: [
+            '赋值优先取最小公倍数，避免出现分数',
+            '经济利润题赋值进价 100 元最好算',
+            '方程法注意"设而不求"，可通过整体代入化简',
+            '比例条件多、无具体数值 → 赋值'
+          ],
+          q: [
+            {
+              s: '买 5 支笔和 3 本笔记本共需 34 元，买 3 支笔和 5 本笔记本共需 30 元。则每支笔的价格为：',
+              o: ['A. 4 元', 'B. 5 元', 'C. 6 元', 'D. 3 元'],
+              a: 'B',
+              e: '设笔单价 x 元、笔记本 y 元：5x+3y=34，3x+5y=30。两式相减得 2x-2y=4，即 x=y+2。代入第二式：3(y+2)+5y=30，得 8y=24，y=3，故 x=5。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '甲、乙两队合修一条路，甲队单独修需 20 天，乙队单独修需 30 天。若两队合作，需要多少天完成？',
+              o: ['A. 10 天', 'B. 12 天', 'C. 15 天', 'D. 18 天'],
+              a: 'B',
+              e: '赋值工作总量为 20 和 30 的最小公倍数 60，则甲效率 3、乙效率 2，合作效率 5，所需时间=60÷5=12 天。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '赋值三原则', c: '① 赋的量不影响结果；② 尽量取整、避免分数；③ 取最小公倍数使效率为整数。' },
+            { t: '"设而不求"', c: '如 5x+3y=34 与 3x+5y=30，直接求 x+y 更简单：两式相加得 8(x+y)=64，x+y=8。' },
+            { t: '浓度题赋值', c: '溶液题赋"溶质"或"总量"为 100，比列方程更快。' }
+          ],
+          r: [['sl_4', '工程问题依赖赋值法'], ['sl_5', '行程问题赋值路程'], ['sl_12', '溶液问题赋值溶质']]
+        })
+      ]
+    }),
+    N({
+      id: 'sl_alg', t: 'p', name: '数学运算高频题型',
+      desc: '工程、行程、经济利润、排列组合概率、容斥、最值、几何、溶液——这八大题型覆盖 80% 以上的题。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'sl_4', t: 'l', name: '工程问题',
+          freq: '高频',
+          d: [
+            '核心公式：工作总量 = 效率 × 时间。题目往往只给时间，不给总量，因此用赋值法：令工作总量 = 各时间的最小公倍数，从而把效率化为整数。',
+            '三种常考形式：① 只给完工时间（赋总量）；② 给效率比（直接按比例赋效率）；③ 给"合作 + 单干"混合（先算合作效率，再求差）。',
+            '特别注意"甲做一半后乙加入""交替工作"等变形：交替工作时按"一个周期"计算，注意周期末的余量。'
+          ],
+          k: [
+            '赋总量为最小公倍数，效率即整除结果',
+            '效率比题直接按比值赋值效率，总量取效率和的倍数',
+            '交替工作按周期算，注意最后不满一个周期的部分',
+            '"甲先做若干天"型：先算甲已完成量，再算剩余合作时间'
+          ],
+          q: [
+            {
+              s: '一项工程，甲单独做需 10 天完成，乙单独做需 15 天完成。现两队合作 3 天后，甲因故离开，剩余工程由乙单独完成，问乙还需工作多少天？',
+              o: ['A. 6 天', 'B. 7.5 天', 'C. 8 天', 'D. 9 天'],
+              a: 'B',
+              e: '赋值总量为 10 和 15 的最小公倍数 30，甲效率 3，乙效率 2。合作 3 天完成 (3+2)×3=15，剩余 15，乙单独需 15÷2=7.5 天。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '交替工作模板', c: '甲乙交替各做 1 天，周期 2 天完成量 = 甲效+乙效；总天数 = 周期数×2 + 余量处理。' },
+            { t: '"给出效率比"题型', c: '甲:乙效率=3:2，赋甲 3、乙 2，总量取 3+2 的倍数（如 30），计算最简。' },
+            { t: '水管注水排水', c: '注水为正、排水为负，净效率 = 注水效率 - 排水效率。' }
+          ],
+          r: [['sl_3', '赋值法是工程题的核心工具'], ['sl_10', '最值问题中常出现"至少多少人完成"'], ['sl_5', '行程与工程同属"效率×时间"模型']]
+        }),
+        N({
+          id: 'sl_5', t: 'l', name: '行程问题（相遇追及/等距离平均速度）',
+          freq: '高频',
+          d: [
+            '基本公式：路程 = 速度 × 时间。相遇问题：相遇时间 = 总路程 ÷ 速度和；追及问题：追及时间 = 初始距离 ÷ 速度差。',
+            '流水行船：顺水速度 = 船速 + 水速，逆水速度 = 船速 - 水速；船速 =（顺+逆）÷2，水速 =（顺-逆）÷2。',
+            '等距离平均速度（高频易错）：往返平均速度 = 2×v1×v2 ÷（v1+v2），绝不是（v1+v2）÷2。'
+          ],
+          k: [
+            '相遇用速度和，追及用速度差',
+            '等距离平均速度是调和平均，不是算术平均',
+            '流水行船先求船速与水速',
+            '环形跑道：同向追及一圈、异向相遇一圈'
+          ],
+          q: [
+            {
+              s: '甲、乙两地相距 300 千米。客车从甲地开往乙地，速度为 60 千米/小时；货车同时从乙地开往甲地，速度为 40 千米/小时。两车相遇时，客车行驶的路程为：',
+              o: ['A. 120 千米', 'B. 150 千米', 'C. 180 千米', 'D. 200 千米'],
+              a: 'C',
+              e: '相遇时间 = 总路程 ÷ 速度和 = 300 ÷（60+40）= 3 小时。客车行驶 60×3=180 千米。C 正确。注意相遇时两车路程之和等于总路程，比例为速度比 60:40=3:2，客车占 3/5×300=180 千米，可秒出答案。',
+              lv: '基础'
+            },
+            {
+              s: '汽车上山速度为 30 千米/小时，下山原路返回速度为 60 千米/小时。则该车往返全程的平均速度为：',
+              o: ['A. 40 千米/小时', 'B. 45 千米/小时', 'C. 36 千米/小时', 'D. 50 千米/小时'],
+              a: 'A',
+              e: '等距离平均速度 = 2×30×60 ÷（30+60）= 3600÷90=40 千米/小时。A 正确。B 项 45 是（30+60）÷2 的算术平均，是最典型的错误；C、D 无依据。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '比例法秒解', c: '相遇时两车路程比 = 速度比；追及时路程差固定。善用比例可免列方程。' },
+            { t: '火车过桥', c: '路程 = 桥长 + 车长；两车错车时相对速度 = 速度和。' },
+            { t: '环形追及', c: '同向出发第一次相遇需追及一圈：时间 = 圈长 ÷ 速度差。' }
+          ],
+          r: [['sl_3', '赋值法求速度'], ['sl_4', '同为"效率×时间"模型'], ['zl_4', '资料分析中平均数与平均速度的计算逻辑一致']]
+        }),
+        N({
+          id: 'sl_6', t: 'l', name: '经济利润问题',
+          freq: '高频',
+          d: [
+            '核心关系：售价 = 进价 ×（1+利润率）；利润 = 售价 - 进价；利润率 = 利润 ÷ 进价（注意分母是进价，不是售价）。',
+            '打折：打八折 = 售价 × 80%。注意"先涨价再打折"与"先打折再涨价"结果不同。',
+            '高频技巧：赋进价为 100 元，把百分比全部转化为具体金额，计算量最小。'
+          ],
+          k: [
+            '利润率的分母是进价，不是售价',
+            '赋值进价 100 元，百分比变金额',
+            '分段计费要按区间分别计算再求和',
+            '"满减"与"打折"规则不同，注意临界点'
+          ],
+          q: [
+            {
+              s: '某商品进价为 100 元，商家按 50% 的利润率定价，后因促销按定价的八折出售。则每件商品仍可获利：',
+              o: ['A. 10 元', 'B. 20 元', 'C. 25 元', 'D. 30 元'],
+              a: 'B',
+              e: '定价 = 100×(1+50%) = 150 元；八折售价 = 150×0.8 = 120 元；利润 = 120-100 = 20 元。B 正确。若误按"利润率 50% 的八折"算会错选 C。',
+              lv: '基础'
+            },
+            {
+              s: '某市出租车计费标准为：起步价 10 元（含 3 公里），超出 3 公里的部分每公里 2 元。小王乘车 10 公里，应付车费：',
+              o: ['A. 20 元', 'B. 24 元', 'C. 26 元', 'D. 30 元'],
+              a: 'B',
+              e: '超出里程 = 10-3 = 7 公里，费用 = 10 + 7×2 = 24 元。B 正确。易错点是直接按 10 公里×2+10=30（选 D）或忽略起步价含 3 公里。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '分段计费模板', c: '找准分界点，逐段计算后相加；"不足 1 公里按 1 公里计"要向上取整。' },
+            { t: '利润率 vs 毛利率', c: '利润率分母是进价（成本），毛利率分母是售价，两者不能混用。' },
+            { t: '促销临界点', c: '"满 300 减 50"与"打八折"在临界点附近结果不同，超过临界点后满减可能更划算。' }
+          ],
+          r: [['sl_3', '赋值法'], ['zl_7', '资料分析中的平均数与利润率概念'], ['sl_10', '最值问题中常考"最低售价"']]
+        }),
+        N({
+          id: 'sl_7', t: 'l', name: '排列组合（捆绑/插空/隔板）',
+          freq: '高频',
+          d: [
+            '排列 A(n,m) 与组合 C(n,m)：有顺序用排列，无顺序用组合。',
+            '三大模型：① 捆绑法——要求相邻的元素先捆成一个整体，再与其他元素排列，注意捆绑内部有 A(k,k) 种顺序；② 插空法——要求不相邻的元素先排其他元素，再把不相邻元素插进空位；③ 隔板法——n 个相同元素分给 m 个不同对象、每个至少 1 个，方法数为 C(n-1, m-1)。',
+            '判断顺序：先看"是否相邻""是否不相邻""是否相同元素"，再选模型。'
+          ],
+          k: [
+            '相邻用捆绑，不相邻用插空，相同元素分堆用隔板',
+            '捆绑后别忘了乘上捆绑内部的排列数',
+            '插空法空位数为 n+1',
+            '隔板法前提是"相同元素 + 至少一个"'
+          ],
+          q: [
+            {
+              s: '5 名同学排成一排合影，其中甲、乙两人必须相邻。则共有多少种不同的排法？',
+              o: ['A. 24 种', 'B. 48 种', 'C. 60 种', 'D. 120 种'],
+              a: 'B',
+              e: '捆绑法：把甲乙看作一个整体，与其余 3 人共 4 个元素全排列 A(4,4)=24 种；甲乙内部有 2 种顺序。故共 24×2=48 种。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '将 10 个相同的名额分配给 4 个不同的部门，要求每个部门至少分得 1 个名额。则共有多少种分配方案？',
+              o: ['A. 56 种', 'B. 84 种', 'C. 120 种', 'D. 210 种'],
+              a: 'B',
+              e: '隔板法：在 10 个名额形成的 9 个空隙中插入 3 块隔板，方法数 = C(9,3) = 84 种。B 正确。若允许某部门为 0，则需先"借"名额转化为至少 1 个的模型。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '插空法模板', c: 'n 个元素全排列有 n+1 个空位（含两端），插入 m 个不相邻元素：C(n+1, m)×A(m,m)。' },
+            { t: '错位重排', c: 'n 个元素全部不在原位：n=2→1，n=3→2，n=4→9，n=5→44。' },
+            { t: '"至少"型转化', c: '每个至少 2 个 → 先每人发 1 个，再按至少 1 个处理。' }
+          ],
+          r: [['sl_8', '概率问题以排列组合为基础'], ['pd_lj_6', '一拖五组合排列同理'], ['sl_10', '最值问题中常用组合思维']]
+        }),
+        N({
+          id: 'sl_8', t: 'l', name: '概率问题',
+          freq: '中频',
+          d: [
+            '基本公式：P = 满足条件数 ÷ 总数。"至少"型用对立事件：P(至少) = 1 - P(一个都没有)。',
+            '古典概型：先算总情况数（组合或排列），再算满足条件的情况数。注意"放回/不放回"影响总数。',
+            '独立事件同时发生：P = P1 × P2；互斥事件其一发生：P = P1 + P2。'
+          ],
+          k: [
+            '"至少"优先用对立事件',
+            '区分"有放回"与"不放回"',
+            '独立事件相乘，互斥事件相加',
+            '分步与分类讨论不能重复、不能遗漏'
+          ],
+          q: [
+            {
+              s: '不透明袋中有 5 个红球和 3 个白球，一次性随机摸出 2 个球。则至少有 1 个白球的概率为：',
+              o: ['A. 9/14', 'B. 5/14', 'C. 3/28', 'D. 13/28'],
+              a: 'A',
+              e: '总情况数 C(8,2)=28。至少 1 白 = 1 - 摸到 2 个红球 = 1 - C(5,2)/28 = 1 - 10/28 = 18/28 = 9/14。A 正确。直接法也可：C(3,1)C(5,1)+C(3,2)=15+3=18，同样得 9/14。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '"恰好"与"至少"区别', c: '恰好 1 个白球：C(3,1)C(5,1)/C(8,2)=15/28；至少 1 个白球：9/14。' },
+            { t: '多次独立试验', c: '"射击 3 次至少中 1 次" = 1 -（未中概率）³。' },
+            { t: '几何概型', c: '用长度/面积比表示概率，常见于"随机取点"类题。' }
+          ],
+          r: [['sl_7', '排列组合是概率计算的基础'], ['sl_10', '最值问题中偶尔结合概率'], ['pd_lj_2', '真假推理中的可能性分析']]
+        }),
+        N({
+          id: 'sl_9', t: 'l', name: '容斥原理（两集合/三集合）',
+          freq: '高频',
+          d: [
+            '两集合公式：A + B - A∩B = 总数 - 都不满足。',
+            '三集合标准公式：A + B + C - 只满足两项 - 2×三项都满足 = 总数 - 都不满足。',
+            '三集合非标准公式：A + B + C - 满足两项 - 2×三项 + （只满足两项 - 三项）……实战中建议画"三圈图"，把"只满足两项"和"三项都满足"标清，比套公式更可靠。'
+          ],
+          k: [
+            '两集合：加总减去重叠',
+            '三集合：标准公式中三项要乘 2',
+            '画图法比套公式更不易错',
+            '注意区分"满足两项"是否包含"三项都满足"'
+          ],
+          q: [
+            {
+              s: '某班 50 人参加考试，语文及格 40 人，数学及格 32 人，两科都及格 25 人。则两科都不及格的有：',
+              o: ['A. 3 人', 'B. 5 人', 'C. 8 人', 'D. 10 人'],
+              a: 'A',
+              e: '至少一科及格 = 40+32-25 = 47 人；两科都不及格 = 50-47 = 3 人。A 正确。',
+              lv: '基础'
+            },
+            {
+              s: '某单位 60 人中，参加英语、日语、法语三个培训班的分别为 30、25、20 人；参加两个及以上培训班的有 18 人，三个班都参加的有 6 人。则三个班都没参加的有：',
+              o: ['A. 6 人', 'B. 9 人', 'C. 12 人', 'D. 15 人'],
+              a: 'B',
+              e: '只满足两项 = 18-6 = 12 人。至少参加一个 = 30+25+20-12-2×6 = 75-12-12 = 51 人。都没参加 = 60-51 = 9 人。B 正确。若漏掉"三项乘 2"会误选 C。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '三集合公式记忆法', c: 'A+B+C 中，每个"只满足两项"被算 2 次需减 1 次，每个"三项"被算 3 次需减 2 次。' },
+            { t: '画图法步骤', c: '先画三圈，标三项都满足 → 再标只满足两项 → 最后标只满足一项，由内向外。' },
+            { t: '"至少满足两项"型', c: '若题目给"至少满足两项"，先拆成"只满足两项 + 三项"。' }
+          ],
+          r: [['sl_2', '奇偶特性可辅助排除'], ['zl_8', '资料分析综合分析题也需交叉验证'], ['sl_1', '选项为具体人数时可直接代入']]
+        }),
+        N({
+          id: 'sl_10', t: 'l', name: '最值问题（最不利构造/数列构造）',
+          freq: '高频',
+          d: [
+            '两大模型：① 最不利构造（"至少……才能保证"）——先考虑最坏情况，再加 1；② 数列构造（"最多……最少是多少"）——让其他元素尽可能多（或尽可能少），再求所求量。',
+            '最不利构造步骤：找出"最坏情况"下最多能取多少个而不满足条件，然后 +1。例如"保证有 4 个同色"，最坏是每色 3 个，共 9 个，再 +1 = 10 个。',
+            '数列构造步骤：设所求量为 x，把其余量按"尽可能大/小"排列，列不等式求边界。注意题目中的"各不相同""互不相等"等额外约束。'
+          ],
+          k: [
+            '"保证"＝最不利 +1',
+            '数列构造先让其他元素取极值',
+            '"各不相同"意味着至少取 1,2,3,…',
+            '注意"至少"与"至多"的边界（是否取等）'
+          ],
+          q: [
+            {
+              s: '袋中有红、黄、蓝三种颜色的球各 10 个。一次至少取出多少个球，才能保证其中有 4 个球颜色相同？',
+              o: ['A. 9 个', 'B. 10 个', 'C. 12 个', 'D. 13 个'],
+              a: 'B',
+              e: '最不利情况：三种颜色各取 3 个，共 9 个，此时没有 4 个同色。再取 1 个必然使某色达到 4 个，故至少取 10 个。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '将 20 个名额分给 5 个部门，每个部门至少分得 3 个名额。则名额最多的部门最少能分得多少个？',
+              o: ['A. 4 个', 'B. 5 个', 'C. 6 个', 'D. 7 个'],
+              a: 'A',
+              e: '要使最多的部门尽量少，应尽量平均分配。20÷5=4，可分配为 4、4、4、4、4，均满足"至少 3 个"，故最多的部门最少为 4 个。A 正确。若总数不能整除，则需向上取整。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '"至少……才能保证"标志词', c: '出现"保证""一定""至少"即用最不利构造。' },
+            { t: '数列构造的排列技巧', c: '"最多的最少"→其他尽量多且相等；"最少的最多"→其他尽量少。' },
+            { t: '抽签问题', c: 'n 种颜色的球，保证有 k 个同色：最坏 = (k-1)×n，再 +1。' }
+          ],
+          r: [['sl_4', '工程题中也常考"至少多少天"'], ['sl_7', '组合思维辅助枚举'], ['pd_lj_6', '一拖五中的极值推理']]
+        }),
+        N({
+          id: 'sl_11', t: 'l', name: '几何问题',
+          freq: '中频',
+          d: [
+            '常考三类：① 平面图形（长方形、正方形、圆、三角形）的周长面积；② 立体图形（正方体、长方体、圆柱、圆锥）的表面积体积；③ 切割、拼接、浸水等变形问题。',
+            '关键结论：正方体切分成小正方体后，总表面积增加；等底等高的圆柱体积是圆锥的 3 倍；相似图形面积比等于相似比的平方、体积比等于相似比的立方。',
+            '技巧：遇到切割问题先算"新增的截面面积"，往往比逐块计算更快。'
+          ],
+          k: [
+            '表面积增加量 = 新增截面面积 × 2（切成两块时）',
+            '相似图形：面积比 = 相似比²，体积比 = 相似比³',
+            '等底等高：圆柱体积 = 3 × 圆锥体积',
+            '周长与面积公式务必熟练（圆：C=2πr，S=πr²）'
+          ],
+          q: [
+            {
+              s: '把一个棱长为 4 厘米的正方体，切割成棱长为 1 厘米的小正方体。则切割后所有小正方体的表面积之和比原正方体的表面积增加了：',
+              o: ['A. 192 平方厘米', 'B. 288 平方厘米', 'C. 384 平方厘米', 'D. 96 平方厘米'],
+              a: 'B',
+              e: '原表面积 = 6×4² = 96 平方厘米。小正方体共 4³=64 个，每个表面积 6×1²=6，总表面积 = 64×6 = 384 平方厘米。增加 = 384-96 = 288 平方厘米。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '一个长方形的周长为 20 厘米，长与宽的比为 3:2。则该长方形的面积为：',
+              o: ['A. 24 平方厘米', 'B. 20 平方厘米', 'C. 18 平方厘米', 'D. 30 平方厘米'],
+              a: 'A',
+              e: '周长 20 → 长+宽 = 10。长:宽 = 3:2，共 5 份，每份 2，故长 = 6、宽 = 4，面积 = 24 平方厘米。A 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '切割问题通法', c: '切成 n³ 个小立方体，表面积增加量 = 小立方体总表面积 - 原表面积；或算切面次数 × 截面面积 × 2。' },
+            { t: '浸水问题', c: '物体浸入水中，液面上升高度 = 物体体积 ÷ 容器底面积。' },
+            { t: '周长一定时面积最大', c: '周长相等的平面图形中，圆面积最大；长方形中正方形面积最大。' }
+          ],
+          r: [['sl_3', '赋值法可用于设边长'], ['pd_tx_3', '图形推理的属性规律与几何知识相关'], ['sl_12', '溶液与几何同属计算型题型']]
+        }),
+        N({
+          id: 'sl_12', t: 'l', name: '溶液与浓度',
+          freq: '低频',
+          d: [
+            '核心公式：浓度 = 溶质 ÷ 溶液总量；溶液总量 = 溶质 + 溶剂。加水时溶质不变，蒸发时溶质不变，加溶质时溶剂不变——抓住"不变量"是解题关键。',
+            '混合公式：混合后浓度 =（各溶液溶质之和）÷（各溶液总量之和）。十字交叉法可快速求两溶液的混合比例。',
+            '技巧：赋值溶质为 100 或总量为 100，避免分数运算。'
+          ],
+          k: [
+            '抓住不变量：加水/蒸发时溶质不变',
+            '混合浓度用"溶质之和 ÷ 总量之和"',
+            '十字交叉法求混合比例',
+            '注意"浓度"分母是溶液总量，不是水'
+          ],
+          q: [
+            {
+              s: '100 克浓度为 10% 的盐水，若要使其浓度变为 5%，需要加入多少克水？',
+              o: ['A. 50 克', 'B. 100 克', 'C. 150 克', 'D. 200 克'],
+              a: 'B',
+              e: '加水时溶质不变，溶质 = 100×10% = 10 克。设加水 x 克，则 10 ÷（100+x）= 5%，解得 100+x = 200，x = 100 克。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '将 200 克浓度为 10% 的盐水与 300 克浓度为 20% 的盐水混合，混合后的浓度为：',
+              o: ['A. 14%', 'B. 15%', 'C. 16%', 'D. 18%'],
+              a: 'C',
+              e: '溶质 = 200×10% + 300×20% = 20+60 = 80 克；总量 = 500 克；浓度 = 80÷500 = 16%。C 正确。切忌直接取（10%+20%）÷2=15%。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '十字交叉法', c: '两种浓度溶液混合比例 =（高浓度-目标浓度）:（目标浓度-低浓度）。' },
+            { t: '蒸发题型', c: '蒸发水时溶质不变，蒸发后浓度 = 溶质 ÷（原总量 - 蒸发量）。' },
+            { t: '反复混合', c: '等量替换问题可用"每次剩余比例"连乘解决。' }
+          ],
+          r: [['sl_3', '赋值法'], ['sl_9', '容斥与混合同属"集合运算"思维'], ['zl_6', '资料分析比重问题的思路与浓度一致']]
+        }),
+        N({
+          id: 'sl_13', t: 'l', name: '年龄/植树/方阵/钟表',
+          freq: '低频',
+          d: [
+            '年龄问题：两人年龄差恒定不变。常用"年龄差 ÷ 倍数差 = 较小者年龄"或直接列方程。',
+            '植树问题：两端都种 → 棵数 = 总长 ÷ 间隔 + 1；一端种一端不种 → 棵数 = 总长 ÷ 间隔；两端都不种 → 棵数 = 总长 ÷ 间隔 - 1；封闭图形（圆、方）→ 棵数 = 周长 ÷ 间隔。',
+            '方阵问题：实心方阵总数 = n²；最外层人数 = 4n-4；相邻两层人数相差 8。钟表问题：时针与分针的夹角 = |30°×小时数 + 0.5°×分钟数 - 6°×分钟数|。'
+          ],
+          k: [
+            '年龄差恒定是解题核心',
+            '植树问题关键是"两端是否都种"',
+            '方阵最外层 = 4n-4，每层相差 8',
+            '钟表夹角用 6°/分 与 0.5°/分 的速度差'
+          ],
+          q: [
+            {
+              s: '在一条长 100 米的道路一侧植树，两端都种树，每隔 5 米种一棵。共需种树：',
+              o: ['A. 20 棵', 'B. 21 棵', 'C. 19 棵', 'D. 22 棵'],
+              a: 'B',
+              e: '两端都种：棵数 = 100÷5 + 1 = 21 棵。B 正确。若两端都不种则为 19 棵，若只种一端则为 20 棵。',
+              lv: '基础'
+            },
+            {
+              s: '父亲今年 40 岁，儿子今年 10 岁。问几年后父亲的年龄恰好是儿子年龄的 3 倍？',
+              o: ['A. 3 年', 'B. 5 年', 'C. 6 年', 'D. 8 年'],
+              a: 'B',
+              e: '设 x 年后：40+x = 3(10+x)，即 40+x = 30+3x，解得 x = 5。B 正确。此时父亲 45 岁、儿子 15 岁，恰为 3 倍。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '年龄问题速算', c: '年龄差不变：父亲与儿子差 30 岁，3 倍时儿子占 1 份、差占 2 份，故儿子 15 岁，即 5 年后。' },
+            { t: '封闭图形植树', c: '圆形花坛一周种树，棵数 = 周长 ÷ 间隔，无需 +1。' },
+            { t: '钟表重合时间', c: '分针每 12 分钟追上时针 6°，重合间隔约 65.45 分钟。' }
+          ],
+          r: [['sl_3', '方程法'], ['sl_5', '行程问题中的"追及"模型'], ['sl_2', '年龄问题可用倍数特性']]
+        })
+      ]
+    }),
+    N({
+      id: 'sl_sz', t: 'p', name: '数字推理',
+      desc: '部分省考（江苏、浙江、广东等）保留，5 题左右。国考已取消。',
+      freq: '低频',
+      exams: ['shengkao', 'xuandiao', 'shiye'],
+      kids: [
+        N({
+          id: 'sl_14', t: 'l', name: '数字推理·五大常见数列',
+          freq: '低频',
+          d: [
+            '数字推理看"趋势"和"特征"：① 递增平缓→等差；② 递增加速→等比或多次方；③ 数值跳跃大→倍数递推；④ 数字敏感（有 1、4、27、256）→多次方；⑤ 分式→统一分母或看分子分母分别规律。',
+            '常见数列：等差（做差）、等比（做商）、递推（和/差/积/倍加）、多次方（1,4,27,256）、分数数列、组合数列（奇偶项分别成列）。',
+            '技巧：做差、做商是基础动作；若做差后仍无规律，再看是否为递推或多次方。'
+          ],
+          k: [
+            '先看整体趋势再决定做差/做商',
+            '出现 1、4、27、256 立即想 n^n',
+            '倍数递推常见形式：前项×k±c',
+            '分数数列先统一分母或看分子分母独立规律'
+          ],
+          q: [
+            {
+              s: '数字推理：2，5，11，23，47，（ ）',
+              o: ['A. 94', 'B. 95', 'C. 96', 'D. 89'],
+              a: 'B',
+              e: '观察相邻项：5=2×2+1，11=5×2+1，23=11×2+1，47=23×2+1，规律为"前项×2+1"。故所求 = 47×2+1 = 95。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '数字推理：1，4，27，256，（ ）',
+              o: ['A. 1024', 'B. 3125', 'C. 2048', 'D. 625'],
+              a: 'B',
+              e: '1=1¹，4=2²，27=3³，256=4⁴，故下一项为 5⁵=3125。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '多次方变形', c: '2，3，10，15，26 可写为 1²+1、2²-1、3²+1、4²-1、5²+1（奇偶交错）。' },
+            { t: '递推常见形式', c: '和递推 a(n)=a(n-1)+a(n-2)；倍递推 a(n)=a(n-1)×2+a(n-2)；积递推 a(n)=a(n-1)×a(n-2)±c。' },
+            { t: '分式数列', c: '先约分再看；或分子分母各自成等差。' }
+          ],
+          r: [['sl_1', '代入排除可用于验证'], ['sl_2', '倍数特性在数列中同样适用'], ['pd_lb_1', '类比推理中的数列规律同理']]
+        })
+      ]
+    })
+  ]
+});
+
+/* ---- 12_xingce_panduan.js ---- */
+/* ============ 行测 · 判断推理 ============ */
+KB.lib.pd = N({
+  id: 'pd', t: 'm', name: '判断推理',
+  desc: '行测第二大模块（国考 40 题／省考 35-40 题）。图形推理考"规律敏感度"，定义判断考"抓关键要件"，类比推理考"关系定位"，逻辑判断考"论证与推理"。这是提分最快、套路最清晰的模块。',
+  freq: '高频',
+  note: {
+    guokao: '国考 40 题：图形推理 10、定义判断 10、类比推理 10、逻辑判断 10（一拖五 5 题）。',
+    shengkao: '联考一般 35-40 题，图形推理常考 5-10 题，逻辑判断中翻译推理、真假推理比重高于国考。',
+    shiye: '事业单位职测判断推理题量约占三分之一，图形推理偏简单，逻辑判断侧重翻译推理与削弱加强。'
+  },
+  kids: [
+    N({
+      id: 'pd_tx', t: 'p', name: '图形推理',
+      desc: '看图找规律。四条主线：位置、样式、属性、数量。做题顺序：先看整体特征（是否对称、是否黑白、线条多少），再按"位置→样式→属性→数量"逐条试。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'pd_tx_1', t: 'l', name: '位置规律（平移/旋转/翻转）',
+          freq: '高频',
+          d: [
+            '图形组成完全相同（元素一模一样，只是位置变了）时，优先看位置规律。三种考法：① 平移——元素沿直线或外圈移动，看"方向 + 步数"；② 旋转——整体绕中心转，看"顺逆时针 + 角度"；③ 翻转——沿某轴镜像，注意"左右翻转"与"上下翻转"的区别。',
+            '平移的关键是找"参照物"：当只有一个元素在动时，直接看它的轨迹；当多个元素同时动时，看相邻两图的位移差是否相同。',
+            '外圈移动是高频考法：把九宫格或十六宫格的外圈编号，判断每次移动几格（常见 1、2、3 格）。'
+          ],
+          k: [
+            '图形相同元素相同 → 先想位置',
+            '旋转看方向和角度（常考 45°/90°/135°）',
+            '翻转与旋转的区别：翻转后图形"手性"改变',
+            '多个元素移动时注意"步数相同"或"间隔移动"'
+          ],
+          q: [
+            {
+              s: '九宫格中黑块的位置依次如下（图1→图4），黑块每次沿外圈顺时针移动 2 格。问图5 中黑块的位置是：\n\n图1        图2        图3        图4\n#..        ..#        ...        ...\n...        ...        ...        #..\n...        ...        ..#        ...',
+              o: ['A.\n#..\n...\n...', 'B.\n...\n..#\n...', 'C.\n...\n...\n..#', 'D.\n.#.\n...\n...'],
+              a: 'A',
+              e: '把九宫格外圈 8 个位置按顺时针编号：左上=1、上中=2、右上=3、右中=4、右下=5、下中=6、左下=7、左中=8。图1 黑块在位置 1，图2 在位置 3，图3 在位置 5，图4 在位置 7，每次顺时针移动 2 格。故图5 回到位置 1，即左上角。A 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '位置规律的三级判断', c: '① 元素是否完全相同（相同→位置）；② 是否部分相同（部分相同→样式）；③ 是否完全凌乱（凌乱→属性或数量）。' },
+            { t: '翻转的识别', c: '图形沿竖轴翻转 = 左右对调；沿横轴翻转 = 上下对调。翻转后原图的"左上角"会变到"右上角"。' },
+            { t: '内外圈分别移动', c: '有的题是"外圈元素顺时针、内圈元素逆时针"，需分别观察。' }
+          ],
+          r: [['pd_tx_2', '样式规律'], ['pd_tx_3', '属性规律'], ['pd_tx_4', '数量规律']]
+        }),
+        N({
+          id: 'pd_tx_2', t: 'l', name: '样式规律（遍历/相加求异/黑白运算）',
+          freq: '高频',
+          d: [
+            '图形"轮廓相似、局部不同"时看样式规律。三种考法：① 遍历——九宫格中每行每列的样式各出现一次，缺什么补什么；② 去同存异——两图叠加，相同位置去掉、不同位置保留；③ 去异存同——保留相同位置、去掉不同位置；④ 黑白运算——黑+白=黑、白+黑=黑、黑+黑=白、白+白=白等规则。',
+            '判断方法：先看图1 与图2 叠加后是否等于图3。若是，再判断是"去同存异"还是"去异存同"，然后把同一规则用到后一组。',
+            '黑白运算是省考与国考的高频题，务必把"黑黑=白、白白=白、黑+白=黑"这套规则记熟（不同题目规则可能不同，要以题干前两组图反推）。'
+          ],
+          k: [
+            '轮廓相似局部不同 → 样式规律',
+            '去同存异与去异存同要分清',
+            '黑白运算规则需从题干反推，不可死记',
+            '遍历题看"每行每列是否各出现一次"'
+          ],
+          q: [
+            {
+              s: '图形叠加规律：图1 与图2 叠加得到图3，规则为"去同存异"（相同位置的黑格去掉，不同位置的黑格保留）。据此，图4 与图5 叠加应得到：\n\n图1        图2        图3\n#.#        .#.        ###\n.#.        .#.        ...\n...        #..        #..',
+              o: ['A.\n###\n.#.\n###', 'B.\n#.#\n.#.\n#.#', 'C.\n.#.\n###\n.#.', 'D.\n###\n...\n###'],
+              a: 'A',
+              e: '验证规则：图1 黑格为(1,1)(1,3)(2,2)，图2 为(1,2)(2,2)(3,1)，两者共同位置为(2,2)，去掉后剩余(1,1)(1,2)(1,3)(3,1)，正好是图3，符合"去同存异"。图4 黑格为(1,1)(1,3)(3,1)(3,3)（四角），图5 为(1,2)(2,2)(3,2)（中列），两者无共同位置，全部保留，得(1,1)(1,2)(1,3)(2,2)(3,1)(3,2)(3,3)，即第一行全黑、第二行仅中格黑、第三行全黑。A 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '黑白运算常见规则', c: '黑+黑=白、白+白=白、黑+白=黑、白+黑=黑（"同色变白、异色变黑"）。需用题干验证。' },
+            { t: '遍历型识别', c: '九宫格中每行三个图形的元素种类、位置各出现一次，缺哪个补哪个。' },
+            { t: '叠加后可能旋转', c: '少数题目是"叠加 + 旋转"，先叠加再判断是否需要旋转。' }
+          ],
+          r: [['pd_tx_1', '位置规律'], ['pd_tx_3', '属性规律'], ['pd_tx_4', '数量规律']]
+        }),
+        N({
+          id: 'pd_tx_3', t: 'l', name: '属性规律（对称/曲直/开闭）',
+          freq: '高频',
+          d: [
+            '图形"完全不同但整体规整"时看属性。三大属性：① 对称性——轴对称（看对称轴方向与数量）、中心对称；② 曲直性——全直线、全曲线、直曲混合；③ 开闭性——全开放图形、全封闭图形、混合。',
+            '对称性是重中之重。判断顺序：先看是否轴对称 → 再看对称轴数量 → 再看对称轴方向（横/竖/斜/旋转）。',
+            '对称轴数量常考数列：1 条（等腰三角形）、2 条（长方形）、3 条（等边三角形）、4 条（正方形）、5 条（正五边形）；圆有无数条。'
+          ],
+          k: [
+            '图形规整但各不相同 → 先看对称',
+            '对称轴的"方向、数量、是否旋转"是三个考点',
+            '曲直性与开闭性常作为第二属性叠加',
+            '中心对称图形旋转 180° 后与原图重合'
+          ],
+          q: [
+            {
+              s: '一组图形的对称轴数量依次为：等腰三角形（1 条）、长方形（2 条）、等边三角形（3 条）、正方形（4 条）。按此规律，下一个图形应是：',
+              o: ['A. 正五边形', 'B. 正六边形', 'C. 圆', 'D. 等腰梯形'],
+              a: 'A',
+              e: '规律为对称轴数量依次为 1、2、3、4，故下一个应有 5 条对称轴。正五边形有 5 条对称轴，A 正确。B 正六边形有 6 条；C 圆有无数条；D 等腰梯形只有 1 条。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '对称轴方向的考点', c: '常考"对称轴每次旋转 45°""对称轴方向依次为横、竖、斜"。' },
+            { t: '轴对称 vs 中心对称', c: 'S、Z、N 是中心对称；A、T、M 是轴对称；有的图形两者兼具（如正方形）。' },
+            { t: '曲直 + 开闭组合', c: '如"全封闭曲线图形"（圆）、"开放直线图形"（十字），可作为二次筛子。' }
+          ],
+          r: [['pd_tx_1', '位置规律'], ['pd_tx_4', '数量规律'], ['sl_11', '几何知识有助于判断对称与曲直']]
+        }),
+        N({
+          id: 'pd_tx_4', t: 'l', name: '数量规律（点/线/面/角/素/笔画）',
+          freq: '高频',
+          d: [
+            '图形"凌乱无明显属性"时数数量。常考：① 点数（交点数、切点数）；② 线条数（直线数、曲线数）；③ 封闭区域数（面数）；④ 角数（直角数、锐角数）；⑤ 元素个数（素数）；⑥ 笔画数（一笔画）。',
+            '高频模型：n 条直线两两相交，交点数 = C(n,2)；封闭区域数 = 内部被分割的块数；"田"字有 4 个面、"日"字有 2 个面。',
+            '技巧：数数量时优先数"最不像其他图形"的那个特征（如曲线图形数曲直交点）。'
+          ],
+          k: [
+            '凌乱图形 → 数数量',
+            '交点数 = C(n,2)，n 为两两相交的直线数',
+            '面数（封闭区域）常考递增或与外框数相同',
+            '笔画数与奇点密切相关（一笔画：连通且奇点数为 0 或 2）'
+          ],
+          q: [
+            {
+              s: '图形①由 2 条直线相交而成，图形②由 3 条直线两两相交而成，图形③由 4 条直线两两相交而成（均无三线共点）。按此规律，图形④由 5 条直线两两相交而成，其交点数应为：',
+              o: ['A. 8 个', 'B. 10 个', 'C. 12 个', 'D. 15 个'],
+              a: 'B',
+              e: 'n 条直线两两相交（无三线共点）时，交点数 = C(n,2)。图形① C(2,2)=1，图形② C(3,2)=3，图形③ C(4,2)=6，构成 1、3、6、10 的二级等差数列。图形④ C(5,2)=10 个交点。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '面数常见规律', c: '面数递增（1、2、3、4）、面数与外框边数相等、"最大面与最小面形状相似"。' },
+            { t: '一笔画判定', c: '连通图 + 奇点数为 0 或 2 → 可一笔画；奇点数为 2n（n≥2）→ 需 n 笔。' },
+            { t: '元素（素）规律', c: '图形由几种独立元素组成、每种元素个数是多少，常考"元素个数依次为 1、2、3"或"元素种类替换"。' }
+          ],
+          r: [['pd_tx_6', '一笔画与奇点'], ['pd_tx_3', '属性规律'], ['pd_tx_2', '样式规律']]
+        }),
+        N({
+          id: 'pd_tx_5', t: 'l', name: '空间重构（六面体）',
+          freq: '高频',
+          d: [
+            '六面体题给出展开图，问折叠后哪项正确。核心方法有三：① 相对面排除法——展开图中"相隔一个面"或"Z 字形两端"的两个面是相对面，相对面在立体图中不能同时出现，可直接排除含一对相对面的选项；② 画边法——在展开图和选项中标出公共边，看是否一致；③ 时钟法——判断三个面的相对位置关系（时针方向是否一致）。',
+            '相对面判定口诀："同行同列隔一个，Z 字形两端紧相连"——1-4-1 型展开图中，四个面连成一排时第 1 与第 3、第 2 与第 4 互为相对面；上下两个"翼面"互为相对面。',
+            '实战顺序：先用相对面排除 1-2 个选项，剩余选项再用画边法或时钟法。'
+          ],
+          k: [
+            '相对面绝不能同时出现在立体图中（最有效的排除工具）',
+            '1-4-1 型：一排四面的 1-3、2-4 相对，两翼相对',
+            '画边法看公共边，画出的边必须与选项一致',
+            '时钟法判断三面时针方向是否相同'
+          ],
+          q: [
+            {
+              s: '一个正方体的展开图为"1-4-1 型"：第二行横向排列四个面，依次标为 ②③④⑤；第一行在 ③ 的正上方标 ①；第三行在 ③ 的正下方标 ⑥。折叠成正方体后，与面 ② 相对的面是：',
+              o: ['A. 面 ④', 'B. 面 ③', 'C. 面 ⑤', 'D. 面 ⑥'],
+              a: 'A',
+              e: '1-4-1 型展开图中，横向一排的四个面中第 1 个与第 3 个相对、第 2 个与第 4 个相对，即 ② 与 ④ 相对、③ 与 ⑤ 相对；上下两翼 ① 与 ⑥ 相对。因此与 ② 相对的是 ④，A 正确。B、C、D 均与 ② 相邻。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '相对面排除法适用面最广', c: '只要选项中同时出现一对相对面，直接排除，通常可一次排除 2 个选项。' },
+            { t: '画边法步骤', c: '在展开图中找出一条"直角公共边"，在选项中同样位置画边，比对是否吻合。' },
+            { t: '时钟法口诀', c: '从同一个顶点出发，按时针方向排列的三个面，展开图与选项必须方向一致。' }
+          ],
+          r: [['pd_tx_1', '位置规律'], ['pd_tx_3', '属性规律'], ['sl_11', '几何空间想象']]
+        }),
+        N({
+          id: 'pd_tx_6', t: 'l', name: '特殊规律（一笔画/黑白块）',
+          freq: '中频',
+          d: [
+            '一笔画是图形推理的"隐藏高频考点"。判定条件：图形连通，且奇点（连接奇数条线的点）数量为 0 或 2。奇点数为 2n（n≥2）时需要 n 笔画。',
+            '常见笔画数："日"字 1 笔（2 个奇点）、"田"字 2 笔（4 个奇点）、"中"字 2 笔（4 个奇点）、"回"字 2 笔（不连通）、五角星 1 笔（0 个奇点）。',
+            '黑白块题型：常考"黑块数量""黑块面积""黑块连成的图形是否一笔画"，需结合数量与位置综合判断。'
+          ],
+          k: [
+            '一笔画条件：连通 + 奇点数为 0 或 2',
+            '奇点数 ÷2 = 笔画数',
+            '"日"一笔、"田"两笔、"中"两笔、五角星一笔',
+            '不连通的图形至少需要 2 笔'
+          ],
+          q: [
+            {
+              s: '下列汉字图形中，能够一笔画成（不重复走完所有线条）的是：',
+              o: ['A. 田', 'B. 日', 'C. 中', 'D. 回'],
+              a: 'B',
+              e: '"日"字：四个角各连 2 条线（偶点），左右两条竖线的中点各连 3 条线（共 2 个奇点），图形连通且奇点数为 2，可一笔画成。B 正确。"田"字有 4 个奇点，需 2 笔；"中"字竖线两端各有 1 个奇点、上下边与竖线交点各 1 个奇点，共 4 个奇点，需 2 笔；"回"字内外两个框不连通，至少需 2 笔。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '奇点计数技巧', c: '线条端点（度为 1）、"T"形交点（度为 3）、"十"字交点（度为 4，偶点）要逐个数。' },
+            { t: '五角星为何一笔画', c: '五角星所有交点均为度 4 的偶点，奇点数为 0，可一笔画。' },
+            { t: '黑白块一笔画', c: '把黑块看作连通图形，判断黑块整体是否为一笔画或是否成轴对称。' }
+          ],
+          r: [['pd_tx_4', '数量规律'], ['pd_tx_2', '黑白运算'], ['pd_tx_3', '属性规律']]
+        })
+      ]
+    }),
+    N({
+      id: 'pd_dy', t: 'p', name: '定义判断',
+      desc: '给出一个定义，问哪个选项属于/不属于该定义。核心是"抓关键要件，逐项比对"，不需理解定义背后的专业逻辑。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'pd_dy_1', t: 'l', name: '关键要件法',
+          freq: '高频',
+          d: [
+            '定义判断的正确做法：先读题干定义，划出"主体、客体、方式、目的、结果、条件"等关键要件，再逐个选项比对。',
+            '常见要件类型：① 主体（谁做的）；② 客体（对谁做的）；③ 方式（通过什么手段）；④ 目的（为了什么）；⑤ 结果（达到什么效果）；⑥ 前置条件（在什么情况下）。',
+            '选项若缺少任一必要要件，或把要件替换成相近但不同的概念，即为不符合。特别警惕"偷换主体"和"方式不符"两类设错。'
+          ],
+          k: [
+            '先划要件再比对，不要凭感觉',
+            '主体、客体、方式、目的、结果是五大高频要件',
+            '缺少任一必要要件即不符合',
+            '选项常把要件"邻近概念"替换，需逐字核对'
+          ],
+          q: [
+            {
+              s: '首因效应是指人们在与他人初次接触时，最先获得的信息对其形成的总体印象产生强烈影响的现象。根据上述定义，下列属于首因效应的是：',
+              o: ['A. 小李面试时因迟到而给考官留下不好的印象，后续表现虽好仍被淘汰', 'B. 小王与同事共事三年后，觉得他为人可靠', 'C. 小张得知新邻居是医生后，便认为他一定很严谨', 'D. 小陈在演讲结尾用一句名言收尾，赢得全场掌声'],
+              a: 'A',
+              e: '定义要件：① 初次接触；② 最先获得的信息；③ 该信息对总体印象产生强烈影响。A 项面试迟到是最先获得的信息，且导致后续虽表现好仍被淘汰，完全符合。A 正确。B 是长期共事后的判断（近因/长期）；C 是刻板印象，不是初次接触的信息影响；D 是结尾信息的作用（近因效应）。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '常考定义类型', c: '心理学效应（首因/近因/晕轮/从众）、法律概念（正当防卫/紧急避险）、管理概念（激励/授权/科层制）、经济学概念（机会成本/沉没成本）。' },
+            { t: '近因效应 vs 首因效应', c: '首因看"最先信息"，近因看"最后信息"，二者常成对出现作为干扰项。' },
+            { t: '"不属于"题型', c: '问"不属于"时，正确答案往往只差一个要件，其余三项高度相似。' }
+          ],
+          r: [['pd_dy_2', '多定义比较题'], ['pd_lb_1', '类比推理中的概念关系与定义判断互通'], ['pd_lj_3', '论证题中的概念偷换同理']]
+        }),
+        N({
+          id: 'pd_dy_2', t: 'l', name: '多定义比较',
+          freq: '中频',
+          d: [
+            '题干给出两个或多个相似定义，问某个案例属于哪个定义，或问两定义的差别。做法是"列表格比对差异要件"。',
+            '步骤：① 分别划出每个定义的要件；② 找出两定义的"区分性要件"（一个有一个没有的）；③ 回到案例看是否具备该要件。',
+            '注意：多定义题常考"主体差异""程度差异""是否需要特定程序"，这三类最常作为区分点。'
+          ],
+          k: [
+            '找出"区分性要件"是解题关键',
+            '主体、程度、程序是三大区分维度',
+            '案例题需回题干逐一对应，不要凭常识判断',
+            '警惕"两者都符合"的选项，通常需再看是否有更精确的归属'
+          ],
+          q: [
+            {
+              s: '（1）行政处罚：行政机关对违反行政管理秩序的公民、法人或其他组织依法实施的制裁。（2）行政处分：行政机关对其内部工作人员因违反纪律而给予的惩戒。小王是某市市场监管局公务员，因违反工作纪律被该局给予警告处分。小王受到的属于：',
+              o: ['A. 行政处罚', 'B. 行政处分', 'C. 两者都是', 'D. 两者都不是'],
+              a: 'B',
+              e: '区分性要件是"主体是否为行政机关内部工作人员"。小王是该局公务员（内部人员），因违反工作纪律被本机关给予惩戒，符合行政处分；行政处罚的对象是外部的公民、法人或其他组织。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '对比表格法', c: '把两个定义的"主体/客体/方式/后果"列成两列，差异一眼可见。' },
+            { t: '常见成对概念', c: '行政处罚/行政处分、拘留/拘役、罚金/罚款、不起诉/免予起诉。' }
+          ],
+          r: [['pd_dy_1', '关键要件法'], ['cs_2', '行政法常识与该题直接相关']]
+        })
+      ]
+    }),
+    N({
+      id: 'pd_lb', t: 'p', name: '类比推理',
+      desc: '给出"甲∶乙"，从选项中选出关系相同的一组。考查语义关系、逻辑关系、语法关系、常识关系。先定关系，再看词性结构是否一致。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'pd_lb_1', t: 'l', name: '逻辑关系（全同/包含/交叉/全异/组成）',
+          freq: '高频',
+          d: [
+            '逻辑关系是类比推理的主体，五类必须分清：① 全同关系（番茄∶西红柿）；② 包含关系（苹果∶水果，又分种属与组成）；③ 交叉关系（党员∶青年）；④ 全异关系（男人∶女人，包括矛盾与反对）；⑤ 组成关系（轮胎∶汽车）。',
+            '包含关系要再进一步区分"种属"（苹果是水果的一种，可用"是"造句）与"组成"（轮胎是汽车的组成部分，不能说"轮胎是汽车"）。',
+            '交叉关系判定：两个概念有共同部分但不相互包含，可造句"有的 A 是 B，有的 B 不是 A"。'
+          ],
+          k: [
+            '造句法：能用"是"连接的是种属，不能的是组成',
+            '交叉关系必须满足"有的 A 是 B 且有的 A 不是 B"',
+            '全异关系要区分矛盾（无中间项）与反对（有中间项）',
+            '二级辨析：关系相同还要看"顺序"与"词性"'
+          ],
+          q: [
+            {
+              s: '医生∶护士',
+              o: ['A. 教师∶学生', 'B. 丈夫∶妻子', 'C. 水果∶苹果', 'D. 党员∶青年'],
+              a: 'B',
+              e: '"医生"与"护士"是同一层级、不同类别的并列关系（全异）。B 项"丈夫∶妻子"同样是并列全异关系，关系最一致。A 是"职业∶对象"对应关系；C 是包含关系（种属）；D 是交叉关系。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '党员∶青年',
+              o: ['A. 男人∶女人', 'B. 教师∶女性', 'C. 苹果∶水果', 'D. 桌子∶椅子'],
+              a: 'B',
+              e: '"党员"与"青年"是交叉关系：有的党员是青年，有的党员不是青年；反之亦然。B 项"教师∶女性"同样是交叉关系。A 是全异（矛盾关系）；C 是包含（种属）；D 是并列全异。B 正确。',
+              lv: '基础'
+            },
+            {
+              s: '轮胎∶汽车',
+              o: ['A. 引擎∶汽车', 'B. 汽车∶轮胎', 'C. 轮胎∶橡胶', 'D. 橡胶∶轮胎'],
+              a: 'A',
+              e: '"轮胎"是"汽车"的组成部分，且顺序为"部分∶整体"。A 项"引擎∶汽车"同为"部分∶整体"，顺序一致。B 顺序颠倒；C 是"成品∶原材料"（对应关系）；D 是"原材料∶成品"。A 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '种属 vs 组成造句检验', c: '"苹果是水果"成立→种属；"轮胎是汽车"不成立→组成。' },
+            { t: '顺序是隐藏考点', c: '即使关系相同，顺序颠倒（整体∶部分 vs 部分∶整体）也是错误选项。' },
+            { t: '二级辨析常考角度', c: '词性（名/动/形）、感情色彩（褒/贬）、主体（人/物）、必然/或然。' }
+          ],
+          r: [['pd_lb_2', '语义与语法关系'], ['pd_dy_1', '概念要件思维互通'], ['xy_lj_5', '词语搭配与感情色彩']]
+        }),
+        N({
+          id: 'pd_lb_2', t: 'l', name: '语义关系与语法关系',
+          freq: '中频',
+          d: [
+            '语义关系：① 近义、反义（谨慎∶审慎、乐观∶悲观）；② 比喻象征（儿童∶花朵、白鸽∶和平）；③ 词语搭配（坚持∶原则）。',
+            '语法关系：① 主谓关系（红日∶升起）；② 动宾关系（打击∶犯罪）；③ 偏正关系（美丽∶风景）；④ 并列关系。判断方法：把两词按"主谓宾"造句，看结构是否一致。',
+            '常考陷阱：同一组词可构成多种语法关系（如"学习∶知识"是动宾，"学习∶认真"是偏正），需结合选项择优。'
+          ],
+          k: [
+            '比喻象征关系需具备文化常识（白鸽∶和平）',
+            '语法关系靠造句判断，结构必须一致',
+            '近义关系还要看程度与感情色彩是否一致',
+            '并列关系中要注意"顺承"（先…后…）'
+          ],
+          q: [
+            {
+              s: '白鸽∶和平',
+              o: ['A. 玫瑰∶爱情', 'B. 橄榄枝∶战争', 'C. 乌鸦∶吉祥', 'D. 长城∶防御'],
+              a: 'A',
+              e: '"白鸽"象征"和平"，是比喻象征关系。A 项"玫瑰∶爱情"同样是象征关系，顺序与结构一致。B 中"橄榄枝"象征和平而非战争；C 乌鸦象征不祥而非吉祥；D"长城"与"防御"是功能关系而非象征关系。A 正确。',
+              lv: '基础'
+            },
+            {
+              s: '打击∶犯罪',
+              o: ['A. 学习∶知识', 'B. 美丽∶风景', 'C. 红日∶升起', 'D. 书籍∶阅读'],
+              a: 'A',
+              e: '"打击"是动词，"犯罪"是其宾语，构成动宾关系。A 项"学习∶知识"同为动宾关系。B 是偏正（美丽修饰风景）；C 是主谓；D 顺序颠倒（应为"阅读∶书籍"）。A 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '象征关系常见搭配', c: '白鸽∶和平、橄榄枝∶和平、红旗∶革命、玫瑰∶爱情、乌鸦∶不祥、喜鹊∶吉祥、长城∶中国。' },
+            { t: '造句法示例', c: '"打击犯罪"（动宾）、"红日升起"（主谓）、"美丽的风景"（偏正）、"书籍和报纸"（并列）。' },
+            { t: '顺承关系', c: '如"报名∶考试∶录取"，顺序不可颠倒。' }
+          ],
+          r: [['pd_lb_1', '逻辑关系'], ['xy_lj_5', '词语搭配'], ['cs_6', '人文常识有助于判断象征关系']]
+        })
+      ]
+    }),
+    N({
+      id: 'pd_lj', t: 'p', name: '逻辑判断',
+      desc: '判断推理中最有套路的部分：翻译推理、真假推理、加强削弱、原因解释与评价、一拖五。掌握公式即可稳定拿分。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'pd_lj_1', t: 'l', name: '翻译推理',
+          freq: '高频',
+          d: [
+            '翻译规则：① "如果 A，那么 B""只要 A，就 B""所有 A 都是 B"→ A⇒B（前推后）；② "只有 A，才 B""不 A，不 B""B 必须 A"→ B⇒A（后推前）；③ "除非 A，否则不 B"→ B⇒A。',
+            '推理规则：肯前必肯后，否后必否前；否前、肯后无法推出确定结论。逆否等价：A⇒B 等价于 ¬B⇒¬A。',
+            '摩根定律：¬(A∧B) = ¬A ∨ ¬B；¬(A∨B) = ¬A ∧ ¬B。即"并非（A 且 B）"="A 不成立 或 B 不成立"；"并非（A 或 B）"="A、B 都不成立"。'
+          ],
+          k: [
+            '前推后：如果、只要、所有、为了、凡是',
+            '后推前：只有、才、必须、除非、不……不',
+            '肯前必肯后、否后必否前；否前肯后不确定',
+            '摩根定律：否定词穿过括号，且变或、或变且'
+          ],
+          q: [
+            {
+              s: '某单位规定：只有通过考核，才能参加专项培训。已知小王没有通过考核。由此可以推出：',
+              o: ['A. 小王没有参加专项培训', 'B. 小王参加了专项培训', 'C. 通过考核的都参加了专项培训', 'D. 无法确定小王是否参加培训'],
+              a: 'A',
+              e: '"只有通过考核，才能参加培训"翻译为：参加培训 ⇒ 通过考核。小王没有通过考核，即否后，否后必否前，故小王没有参加培训。A 正确。C 属于把必要条件误当充分条件。',
+              lv: '基础'
+            },
+            {
+              s: '已知"甲或乙参加活动"为真。则下列哪项与该命题等价？',
+              o: ['A. 甲参加且乙参加', 'B. 甲和乙都不参加', 'C. 至少有一人参加', 'D. 甲参加或乙不参加'],
+              a: 'C',
+              e: '"A 或 B"表示至少有一个成立，即"至少有一人参加"，C 与原命题等价。A 是"A 且 B"，比原命题强；B 是"A 或 B"的矛盾命题（由摩根定律 ¬(A∨B)=¬A∧¬B）；D 逻辑形式为 A∨¬B，与原式不等价。C 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '常见翻译标志词汇总', c: '前推后：如果、只要、所有、凡是、为了、必须（当"必须"表条件时）。后推前：只有、才、除非、不……不、离不开、必不可少。' },
+            { t: '"除非"句式', c: '"除非 A，否则 B"翻译为 ¬B⇒A；"除非 A，否则不 B"翻译为 B⇒A。' },
+            { t: '三段论', c: '所有 A 是 B + 所有 B 是 C ⇒ 所有 A 是 C；"有的"只能推出"有的"，不能推"所有"。' }
+          ],
+          r: [['pd_lj_2', '真假推理'], ['pd_lj_6', '一拖五中的条件推理'], ['pd_dy_1', '要件关系与条件关系思路一致']]
+        }),
+        N({
+          id: 'pd_lj_2', t: 'l', name: '真假推理',
+          freq: '高频',
+          d: [
+            '真假推理的核心是"先找矛盾，再绕开矛盾看其余"。矛盾关系：A 与 ¬A、"所有都是"与"有的不是"、"所有都不是"与"有的是"。',
+            '解题三步：① 找矛盾（矛盾必有一真一假）；② 绕开矛盾看其他条件，确定其余命题的真假；③ 回到矛盾确定真假，最后比对选项。',
+            '若题干只有一句真话且无明显矛盾，可用"假设法"：假设某人说真话，验证是否自洽。'
+          ],
+          k: [
+            '矛盾必有一真一假',
+            '"只有一句真/假"型优先找矛盾',
+            '反对关系："所有是"与"所有非"可同假不可同真；"有的是"与"有的非"可同真不可同假',
+            '假设法用于无矛盾时，注意自洽性验证'
+          ],
+          q: [
+            {
+              s: '甲、乙、丙三人中只有一人说真话。甲说："乙在说谎。"乙说："丙在说谎。"丙说："甲和乙都在说谎。"则说真话的是：',
+              o: ['A. 甲', 'B. 乙', 'C. 丙', 'D. 无法确定'],
+              a: 'B',
+              e: '用假设法。设乙说真话，则丙在说谎（乙的话为真）；丙说谎意味着"甲和乙都在说谎"为假，即甲或乙至少一人说真话，与乙说真话相容；再看甲说"乙在说谎"，与乙说真话矛盾，故甲说谎。此时恰有乙一人说真话，自洽。再验证其他假设均会导致矛盾（如设丙真，则甲、乙均假，但甲假意味着乙说真话，矛盾）。故 B 正确。',
+              lv: '进阶'
+            },
+            {
+              s: '某科室甲、乙、丙三人讨论年度考核结果。甲说："我们三人都被评为优秀。"乙说："有人不是优秀。"丙说："我是优秀。"已知三人中只有一人说真话，则以下必然为真的是：',
+              o: ['A. 三人都被评为优秀', 'B. 丙不是优秀', 'C. 乙不是优秀', 'D. 甲被评为优秀'],
+              a: 'B',
+              e: '甲"所有人都优秀"与乙"有人不是优秀"是矛盾关系，必有一真一假。由于只有一人说真话，丙只能说假话，即"丙是优秀"为假，故丙不是优秀。丙不优秀则"有人不是优秀"为真，即乙说真话，甲说假话，恰好只有乙一人说真话，自洽。B 正确。A、D 与甲说假话矛盾；C 无依据。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '矛盾关系清单', c: 'A 与 ¬A；所有是 与 有的非；所有非 与 有的是；"p→q" 与 "p 且 ¬q"。' },
+            { t: '反对关系', c: '"所有是"与"所有非"可同假不可同真；"有的是"与"有的非"可同真不可同假。' },
+            { t: '两真两假型', c: '先找矛盾确定一真一假，再看其余两句是"两真"还是"两假"。' }
+          ],
+          r: [['pd_lj_1', '翻译推理'], ['pd_lj_6', '一拖五'], ['sl_1', '假设法与代入排除同理']]
+        }),
+        N({
+          id: 'pd_lj_3', t: 'l', name: '加强论证（搭桥/必要条件/补充论据）',
+          freq: '高频',
+          d: [
+            '论证由"论据"和"论点"构成。加强的强度排序：搭桥（建立论据与论点的联系）> 必要条件（没它结论不成立）> 补充论据（提供新证据支持）> 举例支持。',
+            '搭桥是"最强加强"：当论据讲 A、论点讲 B，而 A 与 B 之间存在明显跳跃时，正确选项通常是"建立 A 与 B 的联系"。',
+            '注意：加强题中"解释原因"有时也很强；单纯"重复论点"是弱加强，通常不是正确答案。'
+          ],
+          k: [
+            '先划出论据和论点（论点常在首尾，含"因此/所以/可见"）',
+            '论据与论点话题不一致 → 优先找搭桥',
+            '搭桥 > 必要条件 > 补充论据 > 举例',
+            '警惕"只重复论点"和"无关项"'
+          ],
+          q: [
+            {
+              s: '研究发现，长期饮用咖啡的人群中患某类代谢疾病的比例明显低于不饮用咖啡的人群。因此研究者认为，咖啡中的某些成分能够预防该类代谢疾病。以下哪项如果为真，最能加强上述论证？',
+              o: ['A. 经常饮用咖啡的人往往也更注重饮食均衡与规律运动', 'B. 咖啡中的绿原酸被实验证实能够抑制该类代谢疾病的关键致病因子', 'C. 部分人饮用咖啡后睡眠质量有所改善', 'D. 该类代谢疾病的发病率近年来总体呈上升趋势'],
+              a: 'B',
+              e: '论据是"喝咖啡的人患病比例低"，论点是"咖啡成分能预防该病"，二者之间缺少"咖啡成分与该病之间的因果联系"。B 项指出绿原酸能抑制致病因子，直接在论据与论点间搭桥，加强最强。A 是典型的"他因"削弱项；C、D 与论点无关。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '搭桥的典型形态', c: '"A 与 B 存在正相关" → 搭桥项为"A 的发生会导致 B 的变化"。' },
+            { t: '必要条件型加强', c: '"只有具备 X，才能实现 Y"，X 是论点成立的必要条件，加强力度较强。' },
+            { t: '排除他因也是加强', c: '"除 A 外，其他因素均无影响"能够排除替代解释，属于有效加强。' }
+          ],
+          r: [['pd_lj_4', '削弱论证'], ['pd_lj_5', '评价类题目'], ['xy_pd_3', '偷换概念在论证题中同样是干扰方式']]
+        }),
+        N({
+          id: 'pd_lj_4', t: 'l', name: '削弱论证（否定论点/拆桥/否定论据/他因）',
+          freq: '高频',
+          d: [
+            '削弱的强度排序：否定论点（直接说结论错）≈ 拆桥（切断论据与论点联系）> 否定论据 > 他因（提出其他原因）> 举反例。',
+            '拆桥是最常考的最强削弱：当论据是"相关关系"、论点是"因果关系"时，指出"二者无因果联系"或"存在共同第三因素"即为拆桥。',
+            '注意区分"他因"与"无关"：他因必须能解释论据现象；若提出的因素与论据现象无关，则属无关项。'
+          ],
+          k: [
+            '否定论点与拆桥是最强削弱',
+            '相关≠因果，指出共同原因即为拆桥',
+            '他因必须能解释论据中的现象',
+            '"举反例"力度较弱，但可用于否定"所有"型论点'
+          ],
+          q: [
+            {
+              s: '某市推行垃圾分类三个月后，可回收物回收量同比增长 30%。该市据此认为，垃圾分类政策显著提升了资源回收效率。以下哪项如果为真，最能削弱上述结论？',
+              o: ['A. 该市同期新增了一批再生资源回收企业', 'B. 同期未推行垃圾分类的邻近城市，可回收物回收量也同比增长约 30%', 'C. 部分居民对分类标准仍不熟悉', 'D. 该市可回收物回收量基数较小'],
+              a: 'B',
+              e: '论据是"回收量增长 30%"，论点是"政策提升了回收效率"。B 项指出未推行该政策的城市也出现同等增长，说明增长并非政策所致，而是共同外部因素（如回收行业整体景气），直接切断因果联系，削弱最强。A 只说明有其他因素但未否定政策作用；C、D 力度弱。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '四大削弱方式', c: '① 否定论点（结论不成立）；② 拆桥（论据不支持论点）；③ 否定论据（论据本身错误）；④ 他因（现象由其他原因导致）。' },
+            { t: '对比实验是最强他因', c: '"没做 A 的对照组也出现同样结果"，几乎直接否定因果。' },
+            { t: '警惕"削弱论据"型干扰', c: '若论点依赖的是统计相关性，质疑样本代表性也是有效削弱。' }
+          ],
+          r: [['pd_lj_3', '加强论证'], ['pd_lj_5', '评价类题目'], ['zl_9', '资料分析中的因果陷阱']]
+        }),
+        N({
+          id: 'pd_lj_5', t: 'l', name: '原因解释与评价类',
+          freq: '中频',
+          d: [
+            '原因解释题：题干给出一个"看似矛盾"的现象，问最能解释的是哪项。正确答案必须同时解释矛盾双方，不能只解释一方。',
+            '评价类题：问"以下哪项最能评价上述论证"。正确选项通常是"是否"型问题——如果答案为"是"则论证成立，答案为"否"则论证不成立，即"双向影响"。',
+            '两类题的关键都是"紧扣题干现象"，不要引入题干未涉及的新变量。'
+          ],
+          k: [
+            '解释题必须同时解释矛盾的两方面',
+            '评价题的正确答案应是"双向有效"的问题',
+            '只解释一方面的是干扰项',
+            '不要用题干外的常识替代题干信息'
+          ],
+          q: [
+            {
+              s: '某图书馆将开放时间延长至晚上 22 点后，夜间读者人数不仅没有增加，反而有所下降。以下哪项最能解释这一现象？',
+              o: ['A. 该馆位于城市新区，夜间公共交通班次明显减少，读者晚间前往不便', 'B. 该馆延长开放时间后，读者总数有所增加', 'C. 其他图书馆也延长了开放时间', 'D. 该馆馆藏图书数量有所增加'],
+              a: 'A',
+              e: '矛盾在于"延长开放（应更方便）"与"夜间人数下降"。A 项指出延长时段对应的夜间交通不便，读者不愿前往，同时解释了"延长开放"与"人数下降"两方面，解释力最强。B 与题干矛盾；C、D 无法解释下降。A 正确。',
+              lv: '基础'
+            },
+            {
+              s: '某研究将 100 名志愿者分为服药组与对照组，服药组记忆测试成绩明显高于对照组，据此得出"该药物能提高记忆力"的结论。以下哪项最能评价该结论？',
+              o: ['A. 该药物的价格是否昂贵', 'B. 两组志愿者在实验开始前的记忆力水平是否相当', 'C. 志愿者是否按时服药', 'D. 该记忆测试的题目数量是否充足'],
+              a: 'B',
+              e: '评价类题目需选"双向有效"的问题。若两组实验前记忆力水平相当，则成绩差异可归因于药物，结论成立；若不相当，则差异可能源于原有水平，结论不成立。B 正确。A 与结论无关；C 只影响实验执行（可视为补充）；D 影响测试信度但不如 B 关键。B 正确。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '解释题常考场景', c: '价格下降但销量下降、收入提高但储蓄率下降、效率提高但满意度下降等。' },
+            { t: '评价题标志', c: '题干问"最能评价/最能质疑"且选项为问句时，优先看是否双向影响结论。' }
+          ],
+          r: [['pd_lj_3', '加强论证'], ['pd_lj_4', '削弱论证'], ['pd_lj_6', '一拖五中的推理']]
+        }),
+        N({
+          id: 'pd_lj_6', t: 'l', name: '一拖五（组合排列推理）',
+          freq: '高频',
+          d: [
+            '国考逻辑判断最后 5 题：给出一段条件（5 人、5 天、5 地等），连续问 5 个问题。核心方法：列表格 + 排除法 + 代入法。',
+            '步骤：① 把条件逐条列出，区分"确定信息"（如"丙在周六"）与"不确定信息"（如"甲乙不同天"）；② 先用确定信息填表；③ 再用不确定信息做假设或排除；④ 选项能直接排除的先排除。',
+            '技巧：先看问题问的是"可以推出"还是"可能为真"。问"必然为真"需用确定推理；问"可能为真"只需找一个符合所有条件的排列。'
+          ],
+          k: [
+            '列表格，把条件按"确定/不确定"分类',
+            '先用确定信息定位，再用不确定信息排除',
+            '"可能"型题目可从选项反推验证',
+            '注意"每天恰好两人"这类数量约束'
+          ],
+          q: [
+            {
+              s: '甲、乙、丙、丁、戊五人中有四人参加周末值班，周六、周日每天恰好两人值班。已知：①甲与乙不在同一天值班；②丙在周六值班；③丁与戊在同一天值班。由此可以推出：',
+              o: ['A. 甲一定在周六值班', 'B. 乙一定在周六值班', 'C. 甲、乙中恰有一人参加值班', 'D. 丁在周六值班'],
+              a: 'C',
+              e: '丙在周六。丁与戊同一天：若在周六，则周六有丙、丁、戊三人，违反"每天恰好两人"；故丁、戊在周日，周日已满（丁、戊）。剩下甲、乙只能安排在周六，而周六只剩 1 个名额（已有丙），且甲乙不同天，故甲、乙中恰有一人参加值班并在周六。C 正确。A、B 无法确定谁参加；D 与推理矛盾。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '表格法模板', c: '行是人名、列是时间/地点，先填确定项，再在冲突格打叉。' },
+            { t: '"至多/至少"型条件', c: '如"甲至多值班一天"要转化为"甲不能连续两天"等具体限制。' },
+            { t: '代入法适用', c: '当推理链过长时，直接把选项代入题干验证，能大幅节省时间。' }
+          ],
+          r: [['pd_lj_1', '翻译推理'], ['pd_lj_2', '真假推理'], ['sl_7', '排列组合思维'], ['sl_10', '极值推理']]
+        })
+      ]
+    })
+  ]
+});
+
+/* ---- 13_xingce_ziliao.js ---- */
+/* ============ 行测 · 资料分析 ============ */
+KB.lib.zl = N({
+  id: 'zl', t: 'm', name: '资料分析',
+  desc: '行测"性价比最高"的模块：题型固定、公式有限、只要速算过关就能稳拿 80% 以上分数。国考 20 题、省考 15-20 题，务必放在前 50 分钟内完成。',
+  freq: '高频',
+  note: {
+    guokao: '国考 20 题（4 篇材料），副省级与地市级相同。综合分析题 4 道，难度最高。',
+    shengkao: '联考一般 15-20 题（3-4 篇），比重、平均数、增长率仍是核心，倍数与年均增长次之。',
+    shiye: '事业单位职测资料分析题量 5-10 题，材料短、计算简单，重在公式熟练。'
+  },
+  kids: [
+    N({
+      id: 'zl_sf', t: 'p', name: '速算技巧',
+      desc: '资料分析拼的是"算得快、算得准"。三大技巧：截位直除、百化分、分数比较。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'zl_1', t: 'l', name: '截位直除',
+          freq: '高频',
+          d: [
+            '核心思想：选项差距大时不必算精确值，直接截断位数做除法。规则：① 选项首位数字不同 → 分子分母都截前两位；② 首位相同但次位不同 → 截前三位；③ 选项首位、次位都相同 → 需精确计算或用其他方法。',
+            '操作要点：分母截位时要"四舍五入"，并观察截位后结果偏大还是偏小（分母截小→结果偏大），必要时向相反方向调整。',
+            '常用场景：求基期量（现期÷(1+增长率)）、求比重、求平均数、求倍数。'
+          ],
+          k: [
+            '选项首位不同 → 截两位；首位相同次位不同 → 截三位',
+            '分母截小会使结果偏大，需留意方向',
+            '注意单位换算（亿元/万元、万吨/亿吨）',
+            '估算后务必与选项做"量级"核对'
+          ],
+          q: [
+            {
+              s: '2025 年某省粮食产量为 3568 万吨，同比增长 6.2%。则 2024 年该省粮食产量约为：',
+              o: ['A. 3200 万吨', 'B. 3360 万吨', 'C. 3450 万吨', 'D. 3600 万吨'],
+              a: 'B',
+              e: '基期量 = 现期 ÷（1+增长率）= 3568 ÷ 1.062 ≈ 3360 万吨。B 正确。速算：选项差距较大，截两位为 36÷1.06≈34，与 3360 最接近。注意 D 项 3600 大于现期，明显错误，可秒排。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '量级核对', c: '算出 33.6 后要判断是 3360 还是 336，务必与选项单位一致。' },
+            { t: '化除为乘', c: '当增长率为负或很小时，1/(1+r)≈1-r，可把除法转为乘法。' },
+            { t: '截位方向自检', c: '若把 1.062 截为 1.06，分母变小、结果偏大，真实值略小于估算值。' }
+          ],
+          r: [['zl_2', '百化分'], ['zl_3', '分数比较'], ['zl_4', '增长核心公式']]
+        }),
+        N({
+          id: 'zl_2', t: 'l', name: '百化分与化除为乘',
+          freq: '高频',
+          d: [
+            '百化分：把百分数转化为简单分数，从而把除法变成乘法。必须熟记的对应关系：1/2=50%、1/3≈33.3%、1/4=25%、1/5=20%、1/6≈16.7%、1/7≈14.3%、1/8=12.5%、1/9≈11.1%、1/10=10%、1/11≈9.1%、1/12≈8.3%、1/13≈7.7%、1/14≈7.1%、1/15≈6.7%、1/16=6.25%。',
+            '增长量计算公式：增长量 = 现期 ÷（1+增长率）× 增长率 = 现期 ÷（n+1），其中增长率 = 1/n。例如增长率 16.7%≈1/6，则增长量 = 现期 ÷ 7。',
+            '特殊值法：若增长率 = 1/n，增长量 = 现期/(n+1)；若增长率 = -1/n（下降），减少量 = 现期/(n-1)。'
+          ],
+          k: [
+            '1/6≈16.7%、1/7≈14.3%、1/8=12.5%、1/9≈11.1% 必须秒反应',
+            '增长量 = 现期/(n+1)（增长率 = 1/n 时）',
+            '下降时减少量 = 现期/(n-1)',
+            '"增长率接近某特殊值"即可直接套用，不必精确'
+          ],
+          q: [
+            {
+              s: '2025 年某市新能源汽车产量为 1200 万辆，同比增长 16.7%。则 2025 年比 2024 年增加了多少万辆？',
+              o: ['A. 171 万辆', 'B. 150 万辆', 'C. 200 万辆', 'D. 180 万辆'],
+              a: 'A',
+              e: '16.7% ≈ 1/6，即增长率 = 1/n 中 n=6。增长量 = 现期 ÷（n+1）= 1200 ÷ 7 ≈ 171.4 万辆。A 正确。验证：基期 = 1200÷1.167 ≈ 1028.3，增长量 ≈ 171.7，与 A 一致。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '百化分记忆技巧', c: '记住 1/8=12.5%、1/6≈16.7%、1/7≈14.3% 三个高频值，其余可由 1/2、1/3、1/4、1/5 推导。' },
+            { t: '两期比重差也用百化分', c: '(a-b)/(1+a) 中 a 常用 1/n 代入，可快速估算。' },
+            { t: '"略大于"与"略小于"', c: '16.7% 实际是 1/6=16.67%，若题干给 17%，则 n 略小于 6，增长量略大于 现期/7。' }
+          ],
+          r: [['zl_1', '截位直除'], ['zl_4', '增长量计算'], ['zl_5', '隔年与年均增长']]
+        }),
+        N({
+          id: 'zl_3', t: 'l', name: '分数比较（差分法/同位比较）',
+          freq: '中频',
+          d: [
+            '比较两个分数大小时，不要硬除。三种方法：① 同位比较法——首位不同直接比；② 差分法——当分子分母都接近时，用"差分数"与"小分数"比较：差分数 =（大分子-小分子）÷（大分母-小分母），若差分数 > 小分数，则大分数更大；反之小分数更大；③ 中间值法——与 1/2、1/4 等中间值比较。',
+            '实战中最常考的是"两个分数分子分母都很接近"，此时差分法最快。',
+            '注意：差分法要求两个分数"分子分母都是同向变化"（都增大或都减小）。'
+          ],
+          k: [
+            '首位不同直接比较，不必算',
+            '差分数 > 小分数 → 大分数更大',
+            '差分法前提：分子分母同向变化且数值接近',
+            '也可用"乘法交叉相乘"验证：a/c 与 b/d 比较 bc 与 ad'
+          ],
+          q: [
+            {
+              s: '比较下列两个分数的大小：① 358/1230　② 355/1215',
+              o: ['A. ① 大于 ②', 'B. ② 大于 ①', 'C. 两者相等', 'D. 无法比较'],
+              a: 'B',
+              e: '两个分数分子分母都同向变化且接近，用差分法。差分数 =（358-355）÷（1230-1215）= 3÷15 = 0.2；小分数为 ②（分子分母都较小）= 355/1215 ≈ 0.292。差分数 0.2 < 小分数 0.292，故大分数 ① 小于小分数 ②，即 ② 更大。B 正确。直接验证：358/1230≈0.2911，355/1215≈0.2922，② 确实更大。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '差分法适用范围', c: '两分数分子分母都接近、且都同向变化时最有效；若差异很大，直接估算即可。' },
+            { t: '交叉相乘验证', c: '比较 a/c 与 b/d：计算 bc 与 ad，大者对应的分数更大（分母均为正）。' },
+            { t: '常见比较场景', c: '比较两个增速、两个比重、两个平均数，是资料分析综合分析题的核心技能。' }
+          ],
+          r: [['zl_1', '截位直除'], ['zl_8', '综合分析题常需比较分数'], ['zl_6', '比重比较']]
+        })
+      ]
+    }),
+    N({
+      id: 'zl_growth', t: 'p', name: '增长问题',
+      desc: '资料分析第一大考点：现期、基期、增长量、增长率，以及隔年增长与年均增长。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'zl_4', t: 'l', name: '增长核心（现期/基期/增长量/增长率）',
+          freq: '高频',
+          d: [
+            '四个基本量：现期量 = 基期量 ×（1+增长率）；基期量 = 现期量 ÷（1+增长率）；增长量 = 现期量 - 基期量 = 现期量 × 增长率 ÷（1+增长率）；增长率 = 增长量 ÷ 基期量 =（现期-基期）÷ 基期。',
+            '易错点：增长率的分母是基期，不是现期。题目问"比去年增长百分之几"时分母是去年；问"占现期的百分之几"才是现期。',
+            '下降场景：增长率 r 为负时，基期量 = 现期 ÷（1-r），减少量 = 现期 × r ÷（1-r）。'
+          ],
+          k: [
+            '基期 = 现期 ÷（1+r），注意 r 可为负',
+            '增长量 = 现期 × r ÷（1+r）',
+            '增长率分母是基期，务必看清问法',
+            '出现"同比/环比"要先确定基期对象'
+          ],
+          q: [
+            {
+              s: '2025 年某市社会消费品零售总额为 5280 亿元，同比增长 10%。则 2025 年比 2024 年增加多少亿元？',
+              o: ['A. 480 亿元', 'B. 528 亿元', 'C. 440 亿元', 'D. 500 亿元'],
+              a: 'A',
+              e: '增长量 = 现期 × r ÷（1+r）= 5280 × 10% ÷ 1.1 = 480 亿元。A 正确。B 项 528 是"现期×10%"，错误地把增长率乘在现期上，是最常见的陷阱；验证：基期 = 5280÷1.1 = 4800，增长量 = 5280-4800 = 480。',
+              lv: '基础'
+            },
+            {
+              s: '2025 年某省快递业务量为 12.5 亿件，同比增长 25%。则 2024 年该省快递业务量为：',
+              o: ['A. 9.4 亿件', 'B. 10 亿件', 'C. 10.5 亿件', 'D. 11 亿件'],
+              a: 'B',
+              e: '基期 = 现期 ÷（1+r）= 12.5 ÷ 1.25 = 10 亿件。B 正确。也可百化分：25%=1/4，基期 = 现期 × 4/5 = 10 亿件。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '增长量速算公式', c: '增长量 = 现期/(n+1)（r=1/n）；减少量 = 现期/(n-1)（r=-1/n）。' },
+            { t: '"增长率提高/降低几个百分点"', c: '百分点是加减关系（增速 10% 提高 2 个百分点 = 12%），不是乘除。' },
+            { t: '同比与环比', c: '同比对去年同期，环比对上一个统计周期，审题必须先定基期。' }
+          ],
+          r: [['zl_2', '百化分求增长量'], ['zl_5', '隔年与年均增长'], ['zl_9', '常见陷阱']]
+        }),
+        N({
+          id: 'zl_5', t: 'l', name: '隔年增长率与年均增长',
+          freq: '中频',
+          d: [
+            '隔年增长率公式：R = r1 + r2 + r1×r2，其中 r1 为当期增速、r2 为上期增速。若题目说"增速比上年提高/降低 n 个百分点"，先求出 r2 再套公式。',
+            '年均增长量 =（末期量 - 基期量）÷ 年份差。注意"年份差"不是"年份个数"：2020 年到 2025 年，年份差为 5。',
+            '年均增长率：(末期/基期)^(1/n) - 1，n 为年份差。选项差距大时可代入验证：末期 = 基期 ×（1+r）^n。'
+          ],
+          k: [
+            '隔年增长率三项都要算，别漏 r1×r2',
+            '"增速提高 n 个百分点"→ 上期增速 = 当期 - n',
+            '年均增长量分母是年份差（末期年 - 基期年）',
+            '五年规划期（如"十四五"）基期为 2020 年，年份差为 5'
+          ],
+          q: [
+            {
+              s: '2025 年某行业产值同比增长 12%，增速比 2024 年提高 4 个百分点。则 2023 年到 2025 年的隔年增长率为：',
+              o: ['A. 20%', 'B. 20.96%', 'C. 21.5%', 'D. 22%'],
+              a: 'B',
+              e: '2024 年增速 = 12% - 4% = 8%。隔年增长率 R = r1 + r2 + r1×r2 = 12% + 8% + 12%×8% = 20% + 0.96% = 20.96%。B 正确。A 项漏掉了乘积项，是最典型错误。',
+              lv: '基础'
+            },
+            {
+              s: '某省 2020 年粮食产量为 500 万吨，2025 年为 800 万吨。则 2020—2025 年该省粮食产量的年均增长量为：',
+              o: ['A. 50 万吨', 'B. 60 万吨', 'C. 66.7 万吨', 'D. 80 万吨'],
+              a: 'B',
+              e: '年均增长量 =（末期量 - 基期量）÷ 年份差 =（800-500）÷（2025-2020）= 300 ÷ 5 = 60 万吨。B 正确。若误用"年份个数 6"作分母会得 50（选 A）。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '隔年增长率速记', c: 'R ≈ r1 + r2 + r1×r2，当 r1、r2 较小时乘积项可粗略估计但不能忽略。' },
+            { t: '年均增长率估算', c: '若选项差距大，可用（末期/基期）^(1/n) 与选项比较；常用 1.1^5≈1.61、1.05^5≈1.28。' },
+            { t: '五年规划基期', c: '"十四五"期间为 2021—2025 年，基期 2020 年，年份差 5。' }
+          ],
+          r: [['zl_4', '增长核心'], ['zl_2', '百化分'], ['zl_8', '综合分析']]
+        })
+      ]
+    }),
+    N({
+      id: 'zl_struct', t: 'p', name: '比重、平均数与倍数',
+      desc: '结构性指标：比重看"部分占整体"，平均数看"总量÷份数"，倍数看"比值"。三者的增长率公式形式完全一致。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'zl_6', t: 'l', name: '比重问题（现期/基期/两期比重差）',
+          freq: '高频',
+          d: [
+            '现期比重 = 部分 ÷ 整体；基期比重 =（部分现期 ÷（1+a））÷（整体现期 ÷（1+b））= 现期比重 ×（1+b）÷（1+a）。',
+            '两期比重差 = 现期比重 - 基期比重 =（A/B）×（a-b）÷（1+a），其中 A 为部分、B 为整体、a 为部分增速、b 为整体增速。',
+            '秒杀技巧：只需比较 a 与 b——部分增速 > 整体增速 → 比重上升；反之下降。计算具体百分点时再套公式。'
+          ],
+          k: [
+            '判断升降：比较部分增速与整体增速即可',
+            '两期比重差 =（A/B）×（a-b）÷（1+a）',
+            '基期比重 = 现期比重 ×（1+b）÷（1+a）',
+            '注意单位与百分数/百分点的区分'
+          ],
+          q: [
+            {
+              s: '2025 年某省高技术制造业增加值为 1800 亿元，同比增长 15%；全省规模以上工业增加值为 6000 亿元，同比增长 8%。则 2025 年高技术制造业增加值占规上工业增加值的比重与上年相比：',
+              o: ['A. 上升约 1.8 个百分点', 'B. 下降约 1.8 个百分点', 'C. 上升约 3 个百分点', 'D. 上升约 0.7 个百分点'],
+              a: 'A',
+              e: '部分增速 15% > 整体增速 8%，故比重上升。两期比重差 =（A/B）×（a-b）÷（1+a）=（1800/6000）×（15%-8%）÷（1+15%）= 0.3 × 0.07 ÷ 1.15 ≈ 0.01826，即上升约 1.8 个百分点。A 正确。C 是漏掉 ÷(1+a) 的错误结果。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '比重升降判断公式', c: 'a > b → 上升；a = b → 不变；a < b → 下降。' },
+            { t: '百分数 vs 百分点', c: '比重变化用"百分点"，增长率变化用"百分点"，两者都是加减关系。' },
+            { t: '常见变形', c: '"某行业占 GDP 比重比上年提高多少个百分点"即两期比重差。' }
+          ],
+          r: [['zl_7', '平均数问题公式结构相同'], ['zl_4', '增长核心'], ['sl_12', '浓度与比重的数学结构一致']]
+        }),
+        N({
+          id: 'zl_7', t: 'l', name: '平均数与倍数',
+          freq: '高频',
+          d: [
+            '平均数 = 总量 ÷ 份数；基期平均数 = 现期平均数 ×（1+份数增速）÷（1+总量增速）；平均数增长率 =（总量增速 - 份数增速）÷（1+份数增速）。',
+            '倍数 = A ÷ B；"多几倍"= A÷B - 1；"增长几倍"= 增长率 ÷ 100%。注意区分"是几倍"与"多几倍"。',
+            '秒杀：平均数增长率的判断与比重一致——总量增速 > 份数增速 → 平均数上升。'
+          ],
+          k: [
+            '平均数增长率 =（a-b）÷（1+b），a 为总量增速、b 为份数增速',
+            '"是几倍"与"多几倍"相差 1',
+            '基期倍数 = 现期倍数 ×（1+b）÷（1+a）',
+            '人均、亩均、单价都是平均数模型'
+          ],
+          q: [
+            {
+              s: '2025 年某企业营业收入为 3600 万元，同比增长 20%；员工人数为 300 人，同比增长 5%。则 2025 年该企业人均营业收入比上年增长：',
+              o: ['A. 15%', 'B. 14.3%', 'C. 13.6%', 'D. 16%'],
+              a: 'B',
+              e: '平均数增长率 =（总量增速 - 份数增速）÷（1+份数增速）=（20%-5%）÷（1+5%）= 15% ÷ 1.05 ≈ 14.3%。B 正确。A 项漏掉 ÷(1+b)。',
+              lv: '基础'
+            },
+            {
+              s: '2025 年某市第三产业增加值为 4800 亿元，同比增长 10%；第二产业增加值为 3200 亿元，同比增长 6%。则 2024 年第三产业增加值是第二产业的多少倍？',
+              o: ['A. 1.42 倍', 'B. 1.45 倍', 'C. 1.50 倍', 'D. 1.60 倍'],
+              a: 'B',
+              e: '基期倍数 =（4800÷1.1）÷（3200÷1.06）= 4363.6 ÷ 3018.9 ≈ 1.445，约 1.45 倍。B 正确。现期倍数为 4800÷3200 = 1.5 倍（选 C），是未还原基期的错误答案。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '平均数三兄弟', c: '人均、亩均、单价（均价）都是"总量÷份数"，公式完全通用。' },
+            { t: '"多几倍"陷阱', c: 'A 是 B 的 3 倍 → A 比 B 多 2 倍。审题必须看清问法。' },
+            { t: '两期平均数差', c: '若问"人均提高多少元"，需先算现期与基期平均数再作差，不能直接套增长率公式。' }
+          ],
+          r: [['zl_6', '比重问题'], ['zl_4', '增长核心'], ['zl_3', '分数比较']]
+        })
+      ]
+    }),
+    N({
+      id: 'zl_zh', t: 'p', name: '综合分析与陷阱',
+      desc: '综合分析题每篇 1-2 道，逐项验证耗时最长；陷阱题则考审题细致度。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'zl_8', t: 'l', name: '综合分析题策略',
+          freq: '高频',
+          d: [
+            '综合分析题（"根据材料，下列说法正确的是"）每项都要验证，建议按"先易后难"顺序：先看能用速算或结论性判断解决的选项（如比重升降、增速比较），再看需要计算两项的选项，最后看需要多次计算的选项。',
+            '时间控制：综合分析题平均 2 分钟内完成，若某项 40 秒内无法判定，先跳过看下一项。',
+            '验证顺序建议：① 单位/时间是否对应；② 是否为"现期"还是"基期"；③ 结论能否由数据直接得出。'
+          ],
+          k: [
+            '先做可"定性判断"的选项，再做需计算的选项',
+            '注意时间、单位、累计与当月',
+            '选项中出现"超过、不足、均、全部"等词要格外核对',
+            '不确定时排除法：三项都错则剩一项'
+          ],
+          q: [
+            {
+              s: '根据下列资料回答问题。2025 年某省四大产业数据：\n第一产业增加值 450 亿元，同比增长 4.0%；\n第二产业增加值 3200 亿元，同比增长 6.5%；\n第三产业增加值 4800 亿元，同比增长 8.0%；\n全省地区生产总值 8450 亿元，同比增长 7.2%。\n\n则下列说法正确的是：',
+              o: ['A. 2024 年第一产业增加值约为 433 亿元', 'B. 2025 年第三产业占全省地区生产总值的比重超过六成', 'C. 第二产业增速高于全省地区生产总值增速', 'D. 第三产业增加值的同比增量约为 380 亿元'],
+              a: 'A',
+              e: 'A 项：基期 = 450 ÷ 1.04 ≈ 432.7 ≈ 433 亿元，正确。B 项：4800÷8450 ≈ 56.8%，不足六成，错误。C 项：6.5% < 7.2%，错误。D 项：增量 = 4800×8%÷1.08 ≈ 355.6 亿元，不是 380 亿元，错误。故 A 正确。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '综合分析做题节奏', c: '四个选项平均每个不超过 30 秒；优先验证"比重、增速比较"这类定性结论。' },
+            { t: '常见错误选项构造', c: '把现期当基期、把增速当增量、把"占比"当"增速"、单位换算错误。' },
+            { t: '排除法兜底', c: '若能确定三项错误，直接选剩余项，不必算完第四项。' }
+          ],
+          r: [['zl_6', '比重判断'], ['zl_5', '增长计算'], ['zl_9', '陷阱识别']]
+        }),
+        N({
+          id: 'zl_9', t: 'l', name: '常见陷阱（时间/单位/累计与当月）',
+          freq: '高频',
+          d: [
+            '三大高频陷阱：① 时间陷阱——材料给"1—6 月累计"，问题问"6 月当月"或"上半年同比"，必须先拆分；② 单位陷阱——亿元/万元、万吨/亿吨、%与‰混用；③ 累计与当月陷阱——累计增速不等于当月增速。',
+            '拆累计数据的方法：1—5 月 = 1—6 月累计 - 6 月当月；基期同理，必须分别还原基期后再相减，不能直接用累计增速。',
+            '审题三问：① 问的是现期还是基期？② 问的是累计还是当月？③ 单位与材料是否一致？'
+          ],
+          k: [
+            '累计数据拆当月：累计 - 上期累计 = 当月',
+            '基期累计必须分别还原，不能直接套增速',
+            '单位换算（亿=10⁸、万=10⁴）',
+            '同比对去年同期，环比对上期'
+          ],
+          q: [
+            {
+              s: '2025 年 1—6 月某市固定资产投资 1200 亿元，同比增长 15%；其中 6 月当月完成投资 260 亿元，同比增长 25%。则 2025 年 1—5 月固定资产投资额同比增长约：',
+              o: ['A. 12.5%', 'B. 15%', 'C. 25%', 'D. 无法计算'],
+              a: 'A',
+              e: '2025 年 1—5 月 = 1200 - 260 = 940 亿元。2024 年 1—6 月 = 1200÷1.15 ≈ 1043.48 亿元；2024 年 6 月 = 260÷1.25 = 208 亿元；故 2024 年 1—5 月 = 1043.48 - 208 ≈ 835.48 亿元。1—5 月增速 =（940-835.48）÷835.48 ≈ 12.5%。A 正确。直接套用 15% 或 25% 都是典型陷阱。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '累计拆分模板', c: '当月 = 累计 - 上期累计；基期当月 = 基期累计 - 基期上期累计（需各自还原）。' },
+            { t: '单位陷阱示例', c: '材料给"亿元"，问题问"万元"，需乘 10⁴；材料给"万吨"，问"亿吨"需除 10⁴。' },
+            { t: '"同比/环比"陷阱', c: '环比是与上一统计周期比（6 月对 5 月），同比是与去年同期比（6 月对上年 6 月）。' }
+          ],
+          r: [['zl_4', '增长核心'], ['zl_8', '综合分析'], ['zl_5', '隔年与年均']]
+        })
+      ]
+    })
+  ]
+});
+
+/* ---- 14_xingce_changshi.js ---- */
+/* ============ 行测 · 常识判断 ============ */
+KB.lib.cs = N({
+  id: 'cs', t: 'm', name: '常识判断',
+  desc: '范围最广、提分最慢的模块，但近年命题越来越"结构化"：法律与政治理论占比最高。建议策略：法律必拿、政治理论必拿、人文科技靠积累、经济抓原理。不要花大量时间死记硬背。',
+  freq: '中频',
+  note: {
+    guokao: '国考常识判断原为 20 题；2025 年起行测增设"政治理论"部分（约 20 题），常识判断题量相应调整。法律约 5-6 题，是最稳定的得分点。',
+    shengkao: '联考常识 15-20 题，法律占比最高（可达一半），政治理论比重上升。',
+    shiye: '事业单位职测常识题量较大（10-20 题），法律、时政、公文基础是重点。'
+  },
+  kids: [
+    N({
+      id: 'cs_law', t: 'p', name: '法律常识',
+      desc: '常识中分值最稳定的一块。宪法与行政法、民法典、刑法是三大支柱。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'cs_2', t: 'l', name: '宪法与行政法',
+          freq: '高频',
+          d: [
+            '宪法是国家根本法，具有最高法律效力，一切法律、法规都不得与宪法相抵触。我国现行宪法为 1982 年宪法，先后经历 1988、1993、1999、2004、2018 年五次修正。',
+            '国家机构体系：全国人民代表大会是最高国家权力机关，其常设机关是全国人大常委会；国务院是最高国家行政机关，即中央人民政府；国家主席由全国人民代表大会选举；国务院总理由国家主席提名、全国人民代表大会决定。',
+            '行政法核心：行政处罚的种类包括警告、通报批评；罚款、没收违法所得、没收非法财物；暂扣许可证件、降低资质等级、吊销许可证件；限制开展生产经营活动、责令停产停业、责令关闭、限制从业；行政拘留。行政处罚由具有行政处罚权的行政机关在法定职权范围内实施。'
+          ],
+          k: [
+            '全国人大是最高国家权力机关，全国人大常委会是其常设机关',
+            '国务院总理由国家主席提名、全国人大决定',
+            '行政处罚种类要能区分"申诫罚、财产罚、行为罚、人身自由罚"',
+            '行政复议与行政诉讼：前者找上一级行政机关或本级政府，后者找人民法院'
+          ],
+          q: [
+            {
+              s: '根据我国宪法，下列关于国家机构的表述正确的是：',
+              o: ['A. 国务院是最高国家权力机关', 'B. 全国人民代表大会常务委员会有权修改宪法', 'C. 国务院总理由国家主席提名，由全国人民代表大会决定', 'D. 国家主席由全国人大常委会选举产生'],
+              a: 'C',
+              e: 'C 项正确：国务院总理由国家主席提名，由全国人民代表大会决定。A 项错误，最高国家权力机关是全国人民代表大会，国务院是最高国家行政机关。B 项错误，修改宪法是全国人民代表大会的职权（常委会无权）。D 项错误，国家主席由全国人民代表大会选举产生。',
+              lv: '基础'
+            },
+            {
+              s: '下列选项中，属于行政处罚的是：',
+              o: ['A. 市场监管局责令某违法企业停产整顿', 'B. 公安机关对醉酒闹事人员采取约束措施', 'C. 机关对其内部工作人员给予警告处分', 'D. 法院判处某公司罚金 20 万元'],
+              a: 'A',
+              e: 'A 项"责令停产整顿"属于行政处罚中的行为罚（限制开展生产经营活动、责令停产停业）。B 项属于行政强制措施（约束至酒醒），不是处罚。C 项是行政处分（内部纪律惩戒）。D 项罚金是刑罚中的附加刑，由法院判处，不是行政处罚（行政处罚中的对应形式是"罚款"）。A 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '行政处罚 vs 行政处分', c: '行政处罚针对外部相对人（公民、法人、其他组织）；行政处分针对机关内部工作人员（警告、记过、记大过、降级、撤职、开除）。' },
+            { t: '罚款 vs 罚金', c: '罚款是行政处罚（行政机关作出）；罚金是刑罚（法院判处）。' },
+            { t: '行政复议 vs 行政诉讼', c: '行政复议是行政机关内部监督（可审合法性与合理性）；行政诉讼由法院审理（原则上只审合法性）。' }
+          ],
+          r: [['cs_3', '民法典'], ['cs_4', '刑法'], ['pd_dy_2', '行政处罚与行政处分的定义辨析']]
+        }),
+        N({
+          id: 'cs_3', t: 'l', name: '民法典',
+          freq: '高频',
+          d: [
+            '《中华人民共和国民法典》于 2021 年 1 月 1 日起施行，共 7 编 1260 条，是新中国第一部以"法典"命名的法律。七编依次为：总则、物权、合同、人格权、婚姻家庭、继承、侵权责任。',
+            '基本原则：自愿原则、公平原则、诚信原则、守法与公序良俗原则、绿色原则。',
+            '民事行为能力：不满 8 周岁的未成年人为无民事行为能力人；8 周岁以上的未成年人为限制民事行为能力人；16 周岁以上的未成年人，以自己的劳动收入为主要生活来源的，视为完全民事行为能力人。'
+          ],
+          k: [
+            '七编顺序与内容对应（人格权独立成编是民法典亮点）',
+            '8 周岁是限制民事行为能力的分界点',
+            '16 周岁以上以劳动收入为主要生活来源视为完全民事行为能力人',
+            '绿色原则、诚信原则是常考的基本原则'
+          ],
+          q: [
+            {
+              s: '根据《民法典》，下列关于民事行为能力的表述正确的是：',
+              o: ['A. 不满 10 周岁的未成年人为无民事行为能力人', 'B. 8 周岁以上的未成年人为限制民事行为能力人', 'C. 16 周岁以上的未成年人一律视为完全民事行为能力人', 'D. 成年人一律为完全民事行为能力人'],
+              a: 'B',
+              e: 'B 项正确：8 周岁以上的未成年人为限制民事行为能力人。A 项错误，不满 8 周岁才是无民事行为能力人。C 项错误，须"以自己的劳动收入为主要生活来源"才视为完全民事行为能力人。D 项错误，不能辨认自己行为的成年人为无民事行为能力人，不能完全辨认的为限制民事行为能力人。',
+              lv: '基础'
+            },
+            {
+              s: '下列选项中，属于《民法典》基本原则的是：',
+              o: ['A. 罪刑法定原则', 'B. 诚实信用原则', 'C. 罪责刑相适应原则', 'D. 教育与处罚相结合原则'],
+              a: 'B',
+              e: '诚实信用原则是民法典基本原则之一。A、C 属于刑法基本原则；D 属于行政处罚/治安管理处罚的原则。B 正确。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '七编速记', c: '总则、物权、合同、人格权、婚姻家庭、继承、侵权责任——"总物合人婚继侵"。' },
+            { t: '常见生活考点', c: '夫妻共同财产范围、诉讼时效（一般 3 年）、格式条款、物业服务、高空抛物责任、居住权。' },
+            { t: '人格权独立成编', c: '民法典将人格权独立成编，涵盖生命权、身体权、健康权、姓名权、肖像权、名誉权、隐私权等。' }
+          ],
+          r: [['cs_2', '宪法与行政法'], ['cs_4', '刑法'], ['pd_lb_1', '概念包含关系判断']]
+        }),
+        N({
+          id: 'cs_4', t: 'l', name: '刑法',
+          freq: '中频',
+          d: [
+            '刑法三大基本原则：罪刑法定原则（法无明文规定不为罪、法无明文规定不处罚）、罪责刑相适应原则、刑法面前人人平等原则。',
+            '正当防卫与紧急避险的区别：正当防卫针对不法侵害人本人实施，紧急避险针对的是第三人的合法权益；正当防卫可以造成必要损害，紧急避险造成的损害必须小于所避免的损害。',
+            '刑事责任年龄：已满 16 周岁的人犯罪应当负刑事责任；已满 14 周岁不满 16 周岁的人，仅对故意杀人、故意伤害致人重伤或者死亡、强奸、抢劫、贩卖毒品、放火、爆炸、投放危险物质罪负刑事责任；已满 12 周岁不满 14 周岁的人，犯故意杀人、故意伤害罪，致人死亡或者以特别残忍手段致人重伤造成严重残疾，情节恶劣，经最高人民检察院核准追诉的，应当负刑事责任。'
+          ],
+          k: [
+            '罪刑法定是刑法第一原则',
+            '正当防卫针对侵害人，紧急避险针对第三人且损害必须更小',
+            '14/16/12 周岁三个年龄节点要分清',
+            '共同犯罪、主犯从犯、缓刑与假释是高频考点'
+          ],
+          q: [
+            {
+              s: '甲在下班途中遭遇抢劫，为保护随身财物与劫匪搏斗，将劫匪打伤。甲的行为属于：',
+              o: ['A. 紧急避险', 'B. 正当防卫', 'C. 防卫过当', 'D. 故意伤害'],
+              a: 'B',
+              e: '甲针对的是不法侵害人本人（劫匪），且其行为是为了制止正在进行的不法侵害，未明显超过必要限度，属于正当防卫。B 正确。A 项紧急避险针对的是第三人的合法权益，不符合；C 防卫过当需明显超过必要限度造成重大损害，题干未体现。',
+              lv: '基础'
+            },
+            {
+              s: '根据我国刑法，已满 12 周岁不满 14 周岁的人，犯故意杀人、故意伤害罪，致人死亡或者以特别残忍手段致人重伤造成严重残疾，情节恶劣，经最高人民检察院核准追诉的，应当：',
+              o: ['A. 不负刑事责任', 'B. 负刑事责任', 'C. 由公安机关决定是否追诉', 'D. 只负民事责任'],
+              a: 'B',
+              e: '刑法修正案（十一）规定，已满 12 周岁不满 14 周岁的人实施上述行为，情节恶劣并经最高人民检察院核准追诉的，应当负刑事责任。B 正确。注意追诉主体是最高人民检察院，而非公安机关。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '缓刑 vs 假释', c: '缓刑是判决后附条件暂不执行（适用于刑期 3 年以下）；假释是执行一定刑期后附条件提前释放。' },
+            { t: '主刑与附加刑', c: '主刑：管制、拘役、有期徒刑、无期徒刑、死刑；附加刑：罚金、剥夺政治权利、没收财产、驱逐出境。' },
+            { t: '不作为犯罪', c: '负有法定救助义务而不救助（如父母不抚养子女致其死亡），可构成犯罪。' }
+          ],
+          r: [['cs_2', '宪法与行政法'], ['cs_3', '民法典'], ['pd_lj_1', '条件关系推理']]
+        })
+      ]
+    }),
+    N({
+      id: 'cs_pol', t: 'p', name: '政治理论与经济',
+      desc: '近年占比提升最快的一块。政治理论重在理解框架而非死记；经济重在掌握政策工具的作用方向。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'cs_1', t: 'l', name: '政治理论（党的创新理论）',
+          freq: '高频',
+          d: [
+            '中国式现代化的五大特征：人口规模巨大的现代化、全体人民共同富裕的现代化、物质文明和精神文明相协调的现代化、人与自然和谐共生的现代化、走和平发展道路的现代化。',
+            '"六个必须坚持"：必须坚持人民至上、必须坚持自信自立、必须坚持守正创新、必须坚持问题导向、必须坚持系统观念、必须坚持胸怀天下。这是理解党的创新理论世界观和方法论的钥匙。',
+            '社会主义基本经济制度：公有制为主体、多种所有制经济共同发展，按劳分配为主体、多种分配方式并存，社会主义市场经济体制等。'
+          ],
+          k: [
+            '中国式现代化五个特征要能逐一对应',
+            '"六个必须坚持"是高频考点，建议默写',
+            '基本经济制度的三项内容',
+            '注意区分"根本制度"（社会主义制度）与"基本制度"（基本经济制度、基本政治制度）'
+          ],
+          q: [
+            {
+              s: '中国式现代化既有各国现代化的共同特征，更有基于自己国情的中国特色。下列不属于中国式现代化特征的是：',
+              o: ['A. 人口规模巨大的现代化', 'B. 全体人民同步富裕的现代化', 'C. 物质文明和精神文明相协调的现代化', 'D. 人与自然和谐共生的现代化'],
+              a: 'B',
+              e: '中国式现代化是"全体人民共同富裕的现代化"，强调共同富裕而非"同步富裕"（同步富裕是平均主义，不符合实际）。B 项表述错误，符合题意。A、C、D 均为中国式现代化的特征。',
+              lv: '基础'
+            },
+            {
+              s: '下列选项中，属于"六个必须坚持"内容的是：',
+              o: ['A. 必须坚持改革开放', 'B. 必须坚持系统观念', 'C. 必须坚持以经济建设为中心', 'D. 必须坚持实事求是'],
+              a: 'B',
+              e: '"六个必须坚持"包括：必须坚持人民至上、必须坚持自信自立、必须坚持守正创新、必须坚持问题导向、必须坚持系统观念、必须坚持胸怀天下。B 项正确。A、C、D 虽是重要方针，但不属于"六个必须坚持"的表述。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '易混表述辨析', c: '"共同富裕"≠"同步富裕"≠"平均主义"；"守正创新"强调坚持根本与开拓创新相统一。' },
+            { t: '根本制度与基本制度', c: '社会主义制度是根本制度；中国共产党领导的多党合作和政治协商制度、民族区域自治制度、基层群众自治制度是基本政治制度。' },
+            { t: '学习方法', c: '把理论按"是什么—为什么—怎么干"三层整理，题目多从"表述是否准确"切入。' }
+          ],
+          r: [['cs_5', '经济常识'], ['cs_9', '时政热点'], ['xy_pd_3', '选项表述准确性判断']]
+        }),
+        N({
+          id: 'cs_5', t: 'l', name: '经济常识（宏观调控）',
+          freq: '中频',
+          d: [
+            '货币政策工具：存款准备金率、基准利率（政策利率）、公开市场操作、再贷款再贴现。降低存款准备金率或降息属于扩张性货币政策，可增加市场流动性；反之为紧缩性。',
+            '财政政策工具：税收、政府购买支出、转移支付、国债。减税、增加政府支出属于扩张性财政政策；增税、减少支出属于紧缩性。',
+            '判断口诀：经济下行（需求不足）→ 扩张性政策（减税、降息、降准、增加支出）；经济过热（通胀）→ 紧缩性政策（增税、加息、提准、减少支出）。'
+          ],
+          k: [
+            '降准、降息、增加货币供应 = 扩张性货币政策',
+            '减税、增加政府支出 = 扩张性财政政策',
+            '通胀时用紧缩政策，衰退时用扩张政策',
+            '注意区分货币政策（央行）与财政政策（政府/财政部）'
+          ],
+          q: [
+            {
+              s: '当经济出现通货紧缩、需求不足时，通常应采取的宏观调控措施是：',
+              o: ['A. 提高存款准备金率', 'B. 增加政府公共投资', 'C. 提高个人所得税税率', 'D. 减少货币供应量'],
+              a: 'B',
+              e: '需求不足时应采取扩张性政策。增加政府公共投资属于扩张性财政政策，能直接扩大需求，B 正确。A、D 属于紧缩性货币政策，会进一步抑制需求；C 增税会减少居民可支配收入，也属紧缩性。',
+              lv: '基础'
+            },
+            {
+              s: '中央银行下调存款准备金率，其直接目的是：',
+              o: ['A. 增加商业银行可贷资金，增加市场流动性', 'B. 减少商业银行可贷资金，抑制信贷投放', 'C. 增加政府财政收入', 'D. 提高居民储蓄收益'],
+              a: 'A',
+              e: '存款准备金率是商业银行必须缴存央行的资金比例。下调后商业银行可用于放贷的资金增加，市场流动性增强，属于扩张性货币政策。A 正确。B 是上调准备金率的效果；C、D 与准备金率无直接关系。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '货币政策的"三大工具"', c: '存款准备金率、公开市场操作、利率（含再贷款再贴现）。' },
+            { t: '财政政策"自动稳定器"', c: '累进所得税、失业救济等制度本身具有调节经济的作用，无需专门决策。' },
+            { t: '常见经济指标', c: 'CPI（居民消费价格指数）、PPI（工业生产者出厂价格指数）、GDP（国内生产总值）、PMI（采购经理指数）。' }
+          ],
+          r: [['cs_1', '政治理论'], ['zl_4', '增长率与经济指标'], ['cs_9', '时政热点中的经济政策']]
+        })
+      ]
+    }),
+    N({
+      id: 'cs_cul', t: 'p', name: '人文、科技与地理',
+      desc: '靠日常积累，考点分散但有规律：人文偏"诗词作者与作品对应"，科技偏"重大工程与成果"，地理偏"我国自然地理分界"。',
+      freq: '中频',
+      kids: [
+        N({
+          id: 'cs_6', t: 'l', name: '人文历史',
+          freq: '中频',
+          d: [
+            '高频考点一：诗词与作者对应。如"会当凌绝顶，一览众山小"（杜甫《望岳》）、"落霞与孤鹜齐飞，秋水共长天一色"（王勃《滕王阁序》）、"但愿人长久，千里共婵娟"（苏轼《水调歌头》）、"天街小雨润如酥"（韩愈）。',
+            '高频考点二：古代科技文化成就。四大发明为造纸术（西汉发明、东汉蔡伦改进）、印刷术、指南针、火药；北宋毕昇发明活字印刷术；元代郭守敬编《授时历》；明代李时珍著《本草纲目》；徐光启著《农政全书》。',
+            '高频考点三：二十四节气与传统文化。二十四节气反映太阳周年运动，节气歌为"春雨惊春清谷天，夏满芒夏暑相连，秋处露秋寒霜降，冬雪雪冬小大寒"。'
+          ],
+          k: [
+            '诗词作者与名句对应是必考题',
+            '四大发明的发明/改进者与时代',
+            '二十四节气顺序与含义',
+            '古代科技著作作者对应（《齐民要术》贾思勰、《梦溪笔谈》沈括）'
+          ],
+          q: [
+            {
+              s: '下列诗句与其作者对应正确的是：',
+              o: ['A. "会当凌绝顶，一览众山小"——李白', 'B. "落霞与孤鹜齐飞，秋水共长天一色"——王勃', 'C. "但愿人长久，千里共婵娟"——辛弃疾', 'D. "天街小雨润如酥"——白居易'],
+              a: 'B',
+              e: 'B 项正确，出自王勃《滕王阁序》。A 项出自杜甫《望岳》；C 项出自苏轼《水调歌头》；D 项出自韩愈《早春呈水部张十八员外》。',
+              lv: '基础'
+            },
+            {
+              s: '下列关于我国古代科技成就的表述正确的是：',
+              o: ['A. 活字印刷术由北宋毕昇发明', 'B. 《本草纲目》由徐光启编著', 'C. 《齐民要术》由沈括撰写', 'D. 造纸术由东汉蔡伦首创'],
+              a: 'A',
+              e: 'A 项正确，毕昇发明了泥活字印刷术。B 项《本草纲目》为明代李时珍所著，徐光启著《农政全书》；C 项《齐民要术》为北魏贾思勰所著，沈括著《梦溪笔谈》；D 项造纸术西汉已出现，东汉蔡伦是改进而非首创。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '科技著作对应表', c: '《齐民要术》贾思勰（北魏）、《梦溪笔谈》沈括（北宋）、《农政全书》徐光启（明）、《天工开物》宋应星（明）、《本草纲目》李时珍（明）。' },
+            { t: '节气记忆法', c: '按"春雨惊春清谷天"顺序记：立春、雨水、惊蛰、春分、清明、谷雨。' },
+            { t: '历史朝代顺序', c: '夏商周、秦汉、三国两晋南北朝、隋唐、五代十国、宋辽夏金、元明清。' }
+          ],
+          r: [['cs_7', '科技常识'], ['cs_8', '地理国情'], ['pd_lb_2', '象征与对应关系']]
+        }),
+        N({
+          id: 'cs_7', t: 'l', name: '科技常识',
+          freq: '中频',
+          d: [
+            '重大科技工程常考：中国空间站于 2022 年全面建成（天和核心舱、问天、梦天实验舱）；"嫦娥六号"于 2024 年实现人类首次月背采样返回；"天问一号"携带"祝融号"火星车于 2021 年着陆火星乌托邦平原；北斗三号全球卫星导航系统于 2020 年 7 月 31 日正式开通。',
+            '基础科学常识：光年是天文学距离单位（光一年走的距离），不是时间单位；声音在固体中传播最快、气体中最慢；水的沸点随气压降低而降低（高原上水不到 100℃ 就沸腾）。',
+            '常见生活科学：维生素 C 缺乏导致坏血病；缺碘导致甲状腺肿大；干冰是固态二氧化碳，升华吸热用于人工降雨。'
+          ],
+          k: [
+            '空间站、探月、火星、北斗四大工程的名称与时间',
+            '光年是距离单位，务必看清',
+            '物态变化吸放热（升华吸热、凝华放热）',
+            '常见营养素缺乏症对应'
+          ],
+          q: [
+            {
+              s: '下列关于我国科技成就的表述正确的是：',
+              o: ['A. "嫦娥六号"实现了人类首次月面采样返回', 'B. "祝融号"是我国首辆月球车', 'C. 北斗三号全球卫星导航系统于 2020 年正式开通', 'D. 中国空间站于 2020 年全面建成'],
+              a: 'C',
+              e: 'C 项正确：北斗三号全球卫星导航系统于 2020 年 7 月 31 日正式开通。A 项错误，"嫦娥六号"实现的是人类首次月背采样返回（月面采样返回是嫦娥五号）；B 项错误，"祝融号"是火星车，"玉兔号"才是月球车；D 项错误，中国空间站于 2022 年全面建成。',
+              lv: '基础'
+            },
+            {
+              s: '下列关于科学常识的表述正确的是：',
+              o: ['A. 光年是时间单位', 'B. 声音在真空中传播速度最快', 'C. 高原地区水的沸点低于 100℃', 'D. 干冰融化时会释放大量热量'],
+              a: 'C',
+              e: 'C 项正确：气压越低，水的沸点越低，高原海拔高、气压低，水不到 100℃ 即沸腾。A 项光年是距离单位；B 项真空不能传声；D 项干冰是升华（固态直接变气态）吸热，不是融化放热。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '航天工程命名规律', c: '载人航天"神舟"、空间站"天宫"、探月"嫦娥"、月球车"玉兔"、火星探测"天问"、火星车"祝融"、导航"北斗"、载人潜水"奋斗者"、量子通信"墨子"。' },
+            { t: '物态变化吸放热', c: '熔化、汽化、升华吸热；凝固、液化、凝华放热。' },
+            { t: '常见物理常识', c: '彩虹是光的折射与反射；海市蜃楼是光的折射；日食月食是光的直线传播。' }
+          ],
+          r: [['cs_6', '人文历史'], ['cs_8', '地理国情'], ['cs_9', '时政热点']]
+        }),
+        N({
+          id: 'cs_8', t: 'l', name: '地理国情',
+          freq: '低频',
+          d: [
+            '秦岭—淮河一线是我国最重要的南北地理分界线：大致与 1 月 0℃ 等温线、800 毫米年等降水量线、亚热带与暖温带分界线、湿润区与半湿润区分界线重合。',
+            '我国地势西高东低，呈三级阶梯分布；第一级阶梯以青藏高原为主体，平均海拔 4000 米以上；第二级阶梯以高原和盆地为主（内蒙古高原、黄土高原、云贵高原、塔里木盆地、准噶尔盆地、四川盆地）；第三级阶梯以平原和丘陵为主（东北平原、华北平原、长江中下游平原、东南丘陵）。',
+            '四大高原特征：青藏高原（世界屋脊，雪山连绵）、内蒙古高原（一望无际，坦荡开阔）、黄土高原（千沟万壑，水土流失严重）、云贵高原（地形崎岖，喀斯特地貌广布）。'
+          ],
+          k: [
+            '秦岭—淮河线的四重意义（0℃、800mm、暖温带/亚热带、半湿润/湿润）',
+            '三级阶梯的分界线（昆仑山—祁连山—横断山脉；大兴安岭—太行山—巫山—雪峰山）',
+            '四大高原的地貌特征对应',
+            '我国面积最大的省级行政区是新疆，邻国最多的也是新疆'
+          ],
+          q: [
+            {
+              s: '秦岭—淮河一线是我国重要的南北地理分界线。下列界线与该线大致重合的是：',
+              o: ['A. 1 月 0℃ 等温线', 'B. 400 毫米年等降水量线', 'C. 热带与亚热带分界线', 'D. 半干旱区与干旱区分界线'],
+              a: 'A',
+              e: '秦岭—淮河一线大致与 1 月 0℃ 等温线、800 毫米年等降水量线、亚热带与暖温带分界线、湿润区与半湿润区分界线重合。A 正确。B 项 400 毫米等降水量线大致是季风区与非季风区、农耕区与畜牧区的分界；C 项热带与亚热带分界线大致在北回归线附近；D 项不符。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '地势三级阶梯分界线', c: '第一、二级分界：昆仑山—祁连山—横断山脉；第二、三级分界：大兴安岭—太行山—巫山—雪峰山。' },
+            { t: '四大盆地', c: '塔里木盆地（最大）、准噶尔盆地、四川盆地、柴达木盆地（海拔最高）。' },
+            { t: '我国之最', c: '面积最大省级行政区新疆；人口最多广东；最长河流长江；最大湖泊青海湖；最大淡水湖鄱阳湖。' }
+          ],
+          r: [['cs_7', '科技常识'], ['cs_6', '人文历史'], ['pd_tx_3', '图形与空间感知']]
+        })
+      ]
+    }),
+    N({
+      id: 'cs_time', t: 'p', name: '时政热点',
+      desc: '时政范围广、时效性强，建议不要试图穷尽，而是掌握"重要会议机制 + 当年重点文件"的框架。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'cs_9', t: 'l', name: '时政热点与重要会议',
+          freq: '高频',
+          d: [
+            '时政学习的三个抓手：① 重要会议机制——党的全国代表大会（每 5 年一次）、中央委员会全体会议（全会）、中央经济工作会议、中央一号文件（每年发布，聚焦"三农"）、全国两会（政府工作报告）；② 当年重要文件与战略部署；③ 重大科技、外交、体育成果。',
+            '复习方法：按"会议—文件—关键词—意义"四栏整理笔记，重点记"首次""最""标志性"等表述；关注与经济、民生、法治相关的部署。',
+            '提醒：本工作台不预置具体时事题目，请结合报考当年的时政材料自行补充（可在工作台中"新增知识点"录入）。'
+          ],
+          k: [
+            '重要会议的周期与职能（党代会、全会、经济工作会议、一号文件）',
+            '关注"首次""标志性""最"等关键词表述',
+            '时政与政治理论、经济常识交叉命题',
+            '当年时政需自行补充，注意时效性'
+          ],
+          q: [
+            {
+              s: '下列关于我国重要会议机制的表述正确的是：',
+              o: ['A. 中央一号文件每年发布，主要聚焦国有企业改革', 'B. 中央经济工作会议每年召开，分析经济形势并部署下一年经济工作', 'C. 党的全国代表大会每年召开一次', 'D. 全国人民代表大会每两年召开一次'],
+              a: 'B',
+              e: 'B 项正确：中央经济工作会议每年召开，分析当前经济形势并部署下一年度经济工作。A 项错误，中央一号文件长期聚焦"三农"工作；C 项错误，党的全国代表大会每 5 年召开一次；D 项错误，全国人民代表大会每年召开一次。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '会议体系速记', c: '党代会（5 年）→ 全会（中央委员会全体会议）→ 中央经济工作会议（每年）→ 中央一号文件（每年，三农）→ 全国两会（每年）。' },
+            { t: '时政笔记模板', c: '时间 / 会议或文件 / 核心表述 / 意义（首次？最？标志性？）/ 与哪些考点关联。' },
+            { t: '交叉命题方向', c: '时政 + 经济常识（政策方向）、时政 + 政治理论（表述准确性）、时政 + 科技（重大成果）。' }
+          ],
+          r: [['cs_1', '政治理论'], ['cs_5', '经济常识'], ['cs_7', '科技常识']]
+        })
+      ]
+    })
+  ]
+});
+
+/* ---- 19_xingce.js ---- */
+/* ============ 科目装配：行测 ============ */
+KB.lib.xingce = N({
+  id: 'xingce', t: 's', name: '行政职业能力测验',
+  desc: '笔试第一科，全部为客观题（单项选择题），核心考查"在有限时间内快速、准确处理信息"的能力。五大模块：言语理解与表达、数量关系、判断推理、资料分析、常识判断。建议做题顺序：资料分析 → 判断推理 → 言语理解 → 常识判断 → 数量关系。',
+  note: {
+    guokao: '国考 120 分钟，副省级 135 题、地市级 130 题（2025 年起增设政治理论部分）。',
+    shengkao: '联考一般 120 分钟，120-140 题不等；部分省份分 A/B/C 卷。',
+    xuandiao: '选调生行测题量与省考接近，部分定向选调增加特色题目。',
+    shiye: '事业单位对应科目为"职业能力倾向测验"（A/B/C/D/E 类），常识判断比重更高、数量关系更简单。'
+  },
+  kids: [KB.lib.xy, KB.lib.sl, KB.lib.pd, KB.lib.zl, KB.lib.cs]
+});
+
+/* ---- 20_shenlun.js ---- */
+/* ============ 申论 ============ */
+KB.lib.sn = N({
+  id: 'sn', t: 's', name: '申论',
+  desc: '主观性考试，考查"从材料中提炼、加工、表达"的能力。核心不是文采，而是"答案要点是否来自材料、是否覆盖全面、条理是否清晰"。国考 180 分钟 5 道题（副省级）/4 道题（地市级），省考一般 150 分钟 3-4 道题。',
+  freq: '高频',
+  note: {
+    guokao: '国考 180 分钟。副省级 5 题（含 1 篇 1000-1200 字文章写作），地市级 4 题。材料 5000-8000 字，主题多为社会治理、经济发展、民生保障、文化建设。',
+    shengkao: '联考一般 150 分钟，3-4 题（归纳概括、综合分析、提出对策、贯彻执行，文章写作部分省份考）。材料 4000-6000 字。',
+    shiye: '事业单位"综合应用能力"与申论高度相似，但更贴近基层实务，公文写作与材料处理比重更高。'
+  },
+  kids: [
+    N({
+      id: 'sn_jichu', t: 'p', name: '基础能力',
+      desc: '读材料、抓要点、规范表达——这三件事决定了申论分数的下限与上限。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'sn_6', t: 'l', name: '材料阅读方法（关键词与逻辑）',
+          freq: '高频',
+          d: [
+            '申论的材料不是"故事"，而是"信息源"。阅读时要做三件事：① 圈关键词——高频词、程度词（严重、突出、关键）、主体词（政府、企业、村民、消费者）；② 标逻辑关系——转折（但是、然而）、因果（因为、导致）、并列（同时、此外）、对策（应该、必须、需要）；③ 判材料类型——案例型（讲具体事件，要抽象出共性问题）、观点型（专家/领导讲话，是答案要点）、数据型（说明程度或趋势）。',
+            '核心原则：答案 90% 来自材料。材料没说的，不要写；材料说了的，要写全。',
+            '实用技巧：一段材料读完后，用一句"这段在讲什么"概括，写在旁边作为要点；遇到案例先问"它说明什么道理"，遇到数据先问"它说明程度还是趋势"。'
+          ],
+          k: [
+            '答案要点必须来自材料，不能自行编造',
+            '关键词 = 高频词 + 程度词 + 主体词',
+            '案例要抽象为共性问题，数据要看趋势与程度',
+            '每段材料都要能概括出一句话要点'
+          ],
+          q: [
+            {
+              s: '材料：某县在推进农村人居环境整治中，投入大量资金建设污水处理设施，但部分设施建成后长期闲置，村民反映"建得起、用不起"，电费和日常维护费用无人承担。请指出该材料反映的实质问题，并简要说明理由。（不超过 150 字）',
+              a: '实质问题：重建设、轻运营，公共设施缺乏可持续的运维机制与资金保障。理由：设施建成后长期闲置，且电费、维护费无人承担，说明问题不在建设环节而在后续管护环节，主体责任与资金来源均未落实。',
+              e: '解析：本题考"透过现象抓本质"。若只答"设施闲置"就是照抄现象；要向上抽象一层——"重建设轻运营、运维机制缺失"。答题结构：先给结论，再给理由，理由要引用材料中的关键信息（闲置、费用无人承担）。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '三类材料的处理方式', c: '案例型→抽象出普遍问题；观点型→直接是答案要点；数据型→看趋势/程度/对比。' },
+            { t: '材料中的"答案信号"', c: '"关键是""根本在于""主要原因""突出问题是"后面往往就是答案。' },
+            { t: '不要重复材料原话', c: '答案要用自己的话概括，照抄原句往往得分不高（尤其是案例描述）。' }
+          ],
+          r: [['sn_1', '归纳概括'], ['sn_2', '综合分析'], ['sn_7', '作答规范']]
+        }),
+        N({
+          id: 'sn_7', t: 'l', name: '作答规范与卷面',
+          freq: '高频',
+          d: [
+            '答案形式要求：① 分条作答，用"①②③"或"首先、其次、再次"标序；② 每条先写"总括词"，再写具体内容（如"① 认识不到位：部分干部……"）；③ 严格控制字数，一般按"总字数 × 90%"安排内容，避免超字数被扣分；④ 不写无关背景、不写套话。',
+            '卷面要求：字迹工整、段首缩进、分条清晰。阅卷时间紧，"一目了然的结构"直接决定印象分。',
+            '压缩技巧：删掉修饰语和重复信息，用"主体+问题/做法+结果"句式；同类合并、异类并列。'
+          ],
+          k: [
+            '分条 + 总括词 + 具体说明，三段式结构',
+            '字数控制按 90% 原则',
+            '避免抄材料原句与写无关套话',
+            '卷面整洁直接关系印象分'
+          ],
+          q: [
+            {
+              s: '练习：某题要求"归纳主要问题，不超过 100 字"。请按规范格式写出答案框架（要点示例）：材料要点为"部分干部思想重视不足；资金投入不稳定；监督机制不健全；群众参与度低"。',
+              a: '① 思想重视不足：部分干部对这项工作重要性认识不到位，推进不主动；② 资金保障不稳：投入缺乏持续性，存在"一阵风"现象；③ 监督机制不全：缺乏常态化检查与考核，责任落实不到位；④ 群众参与度低：宣传发动不够，群众知晓率、参与率不高。',
+              e: '解析：四条问题各配"总括词（4-6 字）+ 具体说明"，总字数约 100 字，符合要求。若写成"部分干部思想重视不足、资金投入不稳定、监督管理不到位、群众参与度不高"这类并列短语堆砌，缺少展开，得分反而低。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '总括词的提炼方法', c: '把具体问题压缩成"XX不足／XX不到位／XX不健全／XX不充分"等对称结构。' },
+            { t: '字数分配经验', c: '归纳概括题每条要点约 20-30 字；综合分析题总字数较长，主体部分仍按条展开。' },
+            { t: '常见失分点', c: '超字数、要点重复、只写问题不写主体、字迹潦草。' }
+          ],
+          r: [['sn_1', '归纳概括'], ['sn_6', '材料阅读'], ['sn_4', '公文写作的格式要求']]
+        })
+      ]
+    }),
+    N({
+      id: 'sn_tixing', t: 'p', name: '五大题型',
+      desc: '归纳概括、综合分析、提出对策、贯彻执行、文章写作——每种题型都有固定的作答结构。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'sn_1', t: 'l', name: '归纳概括',
+          freq: '高频',
+          d: [
+            '题型识别："请归纳/概括/总结……的主要问题/原因/做法/经验"（客观题，答案来自材料）。',
+            '作答步骤：① 审题——明确对象（问题/原因/对策/经验）、范围（全部材料或指定材料）、字数；② 回材料圈出所有相关句子；③ 分类合并同类项，按主体或逻辑顺序排列；④ 用"总括词 + 说明"形式分条书写。',
+            '易错点：把"问题"写成"原因"、把"对策"写成"意义"、要点重复或遗漏。审题时先圈出"问题""原因""做法"这三个关键词中的哪一个。'
+          ],
+          k: [
+            '先审题：对象、范围、字数三要素',
+            '要点必须全面，同类合并、异类并列',
+            '问题≠原因≠对策，不可混答',
+            '每条用"总括词 + 具体说明"格式'
+          ],
+          q: [
+            {
+              s: '材料要点：① 30% 的行政村没有快递网点；② 村级网点业务量小、收入低，靠财政补贴维持；③ 快递企业与电商、供销社各自为战，缺乏协同；④ 村民取件需往返乡镇，耗时费力；⑤ 末端配送多靠熟人捎带，安全与时效无保障。请归纳该县"快递进村"存在的主要问题。（不超过 150 字）',
+              a: '① 网点覆盖不足：约三成行政村没有快递网点，服务可及性差；② 网点运营困难：业务量小、收入低，依赖财政补贴，可持续性差；③ 主体协同不够：快递企业与电商、供销社各自为战，资源未有效整合；④ 末端配送不便：村民取件需往返乡镇，耗时费力；⑤ 配送不规范：末端多靠熟人捎带，安全与时效缺乏保障。',
+              e: '解析：本题对象是"问题"，共 5 个要点，均来自材料。作答时每条先写总括词（覆盖不足、运营困难、协同不够、配送不便、监管缺位），再补充说明。注意不要写成原因（"因为业务量小"）或对策（"应当加强协同"）。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '概括对象分类', c: '问题（现状的不足）、原因（导致问题的因素）、对策（解决办法）、经验（成功做法）、影响（意义或危害）。' },
+            { t: '要点合并技巧', c: '同一主体或同一环节的问题合并为一条，如"资金投入不足"与"经费紧张"合并。' },
+            { t: '字数分配', c: '150 字的题一般 4-5 条，每条 25-35 字。' }
+          ],
+          r: [['sn_6', '材料阅读方法'], ['sn_2', '综合分析'], ['sn_3', '提出对策']]
+        }),
+        N({
+          id: 'sn_2', t: 'l', name: '综合分析',
+          freq: '高频',
+          d: [
+            '题型识别："请谈谈你对……的理解/认识/看法""请分析……的原因""比较 A 与 B 的异同"。',
+            '作答结构（三段式）：① 表态/释义——解释这句话或这个现象的含义；② 分析——讲意义、原因、影响、问题（正反两面都要说）；③ 结论/对策——给出总结性判断或建议。',
+            '三种常见变体：① 词句理解型——先解释关键词，再结合材料展开；② 观点分析型——先亮明态度（同意/不同意/辩证看待），再分层论证；③ 比较型——先分别概括两者特征，再比较异同。'
+          ],
+          k: [
+            '结构：是什么—为什么—怎么办',
+            '辩证分析，正反两面都要有',
+            '观点分析型必须先明确表态',
+            '分析内容仍要来自材料，不可空谈'
+          ],
+          q: [
+            {
+              s: '材料：某市推行"街长制"，由街道干部担任街长，统筹协调城管、交警、环卫等部门解决街面问题。运行一年后，街面问题办结率提升至 92%；但也有干部反映"权责不对等"，街长没有执法权却要承担考核责任。请谈谈你对"街长制"的认识。（不超过 250 字）',
+              a: '① 街长制是基层治理中通过责任到人统筹多部门力量的创新机制，核心在于明确责任主体、打破部门壁垒。② 其积极作用明显：整合了分散的执法与环卫力量，街面问题办结率提升至 92%，提高了治理效能。③ 但也存在权责不对等的问题：街长承担考核责任却不具备相应执法权，容易出现"有责无权"，影响工作积极性与实际效果。④ 因此应配套赋权与资源下沉，明确权责清单与协同机制，让责任与权力相匹配。',
+              e: '解析：按"是什么—为什么（成绩）—为什么（问题）—怎么办"四层展开，既有肯定也有问题，最后给出方向。要点全部来自材料（92%、权责不对等、无法执法权），未编造数据。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '表态句模板', c: '"该做法是基层治理的有益探索，值得肯定，但还需在制度配套上完善。"' },
+            { t: '分析维度清单', c: '意义、原因、影响、问题、对策、启示——按材料给的信息选择 2-3 个维度展开。' },
+            { t: '比较型答题结构', c: '先分别概括 A、B 的做法与成效，再比较异同（同：……；异：……），最后给结论。' }
+          ],
+          r: [['sn_1', '归纳概括'], ['sn_3', '提出对策'], ['sn_5', '文章写作的论证逻辑']]
+        }),
+        N({
+          id: 'sn_3', t: 'l', name: '提出对策',
+          freq: '高频',
+          d: [
+            '题型识别："请提出解决……问题的对策/建议/措施"（部分省份不单独命题，对策常融入综合分析与贯彻执行）。',
+            '对策来源：① 材料中直接给出的做法（最优先）；② 从问题反推（问题是什么，对策就是什么的反面）；③ 从原因反推；④ 借鉴外地经验。',
+            '对策质量三标准：针对性（对应具体问题）、可行性（有主体、有抓手、可落地）、可操作性（说清"谁来做、做什么、怎么做"）。避免"加强重视""提高认识"这类空话。'
+          ],
+          k: [
+            '对策优先从材料中找，其次由问题反推',
+            '每条对策要明确主体与具体措施',
+            '拒绝"加强领导、提高认识"式空话',
+            '问题与对策要一一对应，数量匹配'
+          ],
+          q: [
+            {
+              s: '材料：某社区老年助餐点运营困难——场地租金高、运营成本大；用餐老人少、用餐时段集中；志愿者服务不稳定；缺乏统一标准和监管，食品安全存隐患。请提出解决该问题的对策。（不超过 200 字）',
+              a: '① 降低成本：争取街道提供闲置用房或减免租金，建立"政府补一点、企业让一点、老人出一点"的多元筹资机制；② 扩大需求：开展老年人需求摸底，拓展送餐上门、错峰供餐等服务；③ 稳定队伍：建立社区志愿者积分激励机制，同时引入专业餐饮企业运营；④ 强化监管：制定助餐点卫生与安全标准，明确监管主体与责任追究办法。',
+              e: '解析：四条对策分别对应材料中的四个问题，一一对应；每条都有主体（街道/社区/企业/监管部门）与具体措施，避免空话。注意不要写"加强宣传引导、提高认识"这类无抓手的表述。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '对策句式模板', c: '"主体 + 做法 + 目的"：如"市场监管部门应建立××制度，规范××行为，保障××"。' },
+            { t: '从问题反推示例', c: '问题"监管缺位"→对策"明确监管主体，建立定期检查与责任追究机制"。' },
+            { t: '常见空话清单', c: '加强领导、提高认识、加大宣传、强化落实——除非配具体措施，否则不给分。' }
+          ],
+          r: [['sn_1', '归纳概括'], ['sn_2', '综合分析'], ['sn_4', '贯彻执行中的方案类文种']]
+        }),
+        N({
+          id: 'sn_4', t: 'l', name: '贯彻执行（公文写作）',
+          freq: '高频',
+          d: [
+            '题型识别：要求以特定身份、面向特定对象写一份文稿（倡议书、通知、讲话稿、调研报告、宣传稿、公开信、简报等）。',
+            '作答两步：① 先判文种与格式——标题、称谓、正文（背景+主体+结语）、落款（发文单位+日期）；② 再列内容要点，内容仍来自材料。',
+            '常考文种要点：倡议书（无强制力，用"倡议/建议"）；通知（有明确事项与要求）；讲话稿（口语化，有称呼与结语）；调研报告（现状+问题+原因+建议）；宣传稿（面向群众，语言通俗）；公开信（对象明确，语气诚恳）。'
+          ],
+          k: [
+            '格式四件套：标题、称谓、正文、落款',
+            '语气与文种匹配：倡议用"倡议"，通知用"要求"',
+            '内容要点仍来自材料，不可自行编造',
+            '注意身份与对象（发文单位是谁、写给谁）'
+          ],
+          q: [
+            {
+              s: '请以某市精神文明建设委员会办公室名义，面向全体市民拟写一份开展"文明餐桌·光盘行动"的倡议书要点（含格式与内容要点）。',
+              a: '格式：标题《关于开展"文明餐桌·光盘行动"的倡议书》；称谓"广大市民朋友："；正文分背景、倡议事项、号召三部分；落款"××市精神文明建设委员会办公室"并注明日期。\n内容要点：① 背景：勤俭节约是中华民族传统美德，但餐饮浪费现象仍不同程度存在；② 倡议：按需点餐、理性消费，吃不完主动打包；餐饮企业推出半份菜、小份菜并主动提醒；单位食堂加强管理、带头示范；③ 号召：从我做起、从每一餐做起，共同形成节约光荣、浪费可耻的社会风尚。',
+              e: '解析：倡议书是高频文种。格式必须完整（标题、称谓、正文、落款）；语气用"倡议/倡导"而非"要求/必须"；内容要点要覆盖"个人、餐饮企业、单位"三类主体，体现可操作性。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '常考文种格式速查', c: '通知：标题+称谓+正文（事项+要求）+落款；讲话稿：称谓+开场+主体+结语；调研报告：现状—问题—原因—建议；公开信：称谓+正文+落款。' },
+            { t: '身份与对象', c: '题干若给"以某局名义面向某群体"，落款必须是该局，语气要符合身份。' },
+            { t: '格式分占比', c: '贯彻执行题一般格式占 2-4 分，务必写全标题、称谓、落款。' }
+          ],
+          r: [['sn_3', '提出对策'], ['sn_7', '作答规范'], ['ms_2', '面试计划组织题的方案思维']]
+        }),
+        N({
+          id: 'sn_5', t: 'l', name: '文章写作',
+          freq: '高频',
+          d: [
+            '文章写作（1000-1200 字）是申论分值最高的一题，评分看四方面：立意准确、结构清晰、论证充分、语言规范。',
+            '立意：从材料主题中提炼总论点，最好写成"做法 + 目的/意义"句式，如"以机制创新激活基层治理末梢"。总论点必须覆盖材料主旨，不可偏题。',
+            '结构推荐五段式：① 引出话题并亮明总论点；② 分析现状与问题（过渡段）；③ 分论点一 + 论证；④ 分论点二 + 论证；⑤ 分论点三 + 论证；⑥ 结尾升华。分论点建议从"制度、主体、手段（数字化）"等维度设计，保持对称。'
+          ],
+          k: [
+            '总论点必须来自材料主旨，不偏题',
+            '分论点 3 个，句式对称、维度不重叠',
+            '论证方式：例证 + 理证 + 引证结合',
+            '结尾回扣总论点并适度升华，不喊口号'
+          ],
+          q: [
+            {
+              s: '请结合材料，围绕"基层治理现代化"自选角度，写一篇文章的写作提纲（含标题、总论点、三个分论点与结尾方向）。',
+              a: '标题示例：《以机制创新激活基层治理"末梢"》\n总论点：基层治理现代化的关键，在于以机制创新理顺权责、以数字手段提升效能、以群众参与激发内生动力。\n分论点一：以制度创新明确权责边界，解决"有责无权"问题。\n分论点二：以数字化手段打通数据壁垒，提升治理响应速度。\n分论点三：以群众参与构建共建共治共享格局，激活基层内生动力。\n结尾方向：回扣总论点，指出基层治理既要"有力度"也要"有温度"，机制创新是连接二者的桥梁。',
+              e: '解析：提纲题主要看立意与结构。总论点覆盖材料主旨；三个分论点分别从"制度—手段—主体"三个维度展开，维度不重叠、句式对称；结尾回扣并升华。若写成"加强领导、提高认识、加大投入"三段式则缺乏针对性。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '分论点设计的三种常用维度', c: '① 制度—机制—手段；② 政府—市场—社会；③ 认识—行动—保障。' },
+            { t: '论证素材来源', c: '优先用材料中的案例与数据；可少量补充社会热点案例，但不可大段虚构。' },
+            { t: '标题写法', c: '① 观点式：《以机制创新激活基层治理》；② 比喻式：《让基层治理既有力度又有温度》；③ 对称式：《守正与创新并重，赋能与减负同行》。' }
+          ],
+          r: [['sn_2', '综合分析的论证逻辑'], ['sn_6', '材料阅读提炼主题'], ['ms_1', '面试综合分析答题思路与文章写作互通']]
+        })
+      ]
+    })
+  ]
+});
+
+/* ---- 30_mianshi.js ---- */
+/* ============ 面试 ============ */
+KB.lib.ms = N({
+  id: 'ms', t: 's', name: '面试',
+  desc: '笔试之后的第二关。结构化面试为主（国考、省考多为结构化，部分岗位采用无领导讨论）。核心是"答题有框架、表达有条理、内容有细节"。框架可以背，但必须结合题目具体化。',
+  freq: '中频',
+  note: {
+    guokao: '国考面试多为结构化面试（15-20 分钟，3-5 题），部分岗位（银保监、铁路公安、税务系统）采用专业题或无领导讨论。',
+    shengkao: '省考多为结构化面试，个别省份（如广东）采用无领导讨论。备考重点是综合分析与计划组织。',
+    shiye: '事业单位面试以结构化为主，题目更贴近基层实务（应急应变、人际关系比重较高）。'
+  },
+  kids: [
+    N({
+      id: 'ms_jg', t: 'p', name: '结构化面试题型',
+      desc: '六大题型：综合分析、计划组织协调、应急应变、人际关系、自我认知与求职动机、情景模拟。',
+      freq: '高频',
+      kids: [
+        N({
+          id: 'ms_1', t: 'l', name: '综合分析',
+          freq: '高频',
+          d: [
+            '题型识别：给出社会现象、政策、哲理或观点，问"你怎么看"。这是面试的第一大题型，也是拉开差距的题型。',
+            '答题框架：① 表明态度（积极/辩证/需警惕）；② 分析意义或影响（分主体：个人、社会、政府）；③ 剖析原因或深层问题；④ 提出对策或建议；⑤ 总结升华。',
+            '注意：不要只讲空道理。要结合具体题目中的主体、领域给细节；对策要具体可执行；结尾不要过度拔高。'
+          ],
+          k: [
+            '态度要明确，不能模棱两可',
+            '分析分主体展开，避免空泛',
+            '对策要具体到"谁来做、做什么"',
+            '结尾简洁回扣，不喊口号'
+          ],
+          q: [
+            {
+              s: '【面试题】近年来，多地推出"社区共享工具间"，居民可借用梯子、电钻等工具。有人认为这方便了居民生活，也有人认为维护成本高、容易丢失损坏。你怎么看？',
+              a: '答题要点：\n① 表明态度：这是一项有价值的基层服务创新，但需要在制度设计上补齐短板，辩证看待。\n② 积极意义：降低居民生活成本（尤其租房、短期需求）；促进邻里互助与社区联结；减少资源闲置与浪费。\n③ 存在问题：维护成本高、工具损坏丢失、借用流程管理不到位、可能存在安全责任风险。\n④ 对策建议：一是明确管理主体与责任，设立登记、押金或信用积分机制；二是建立工具定期检修与更新制度，明确损坏赔偿规则；三是通过社区公告栏、业主群广泛宣传，提高使用率；四是引入社会力量（物业、志愿者）参与运维。\n⑤ 总结：共享工具间体现了基层治理从"管理"向"服务"的转变，关键在于用好制度管好细节。',
+              e: '解析：本题是典型的"辩证看待型"综合分析。评分看四点：态度是否明确、意义与问题是否都覆盖、对策是否具体、表达是否有条理。若只讲"很好，值得推广"或只讲"问题很多"，都拿不到高分。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '态度句模板', c: '"这一做法是基层治理的有益探索，值得肯定；但要真正发挥作用，还需在制度配套上补齐短板。"' },
+            { t: '主体分析维度', c: '个人（便利/成本）、社区（联结/管理）、政府（公共服务供给）、社会（资源节约）。' },
+            { t: '政策类题目注意', c: '先讲政策初衷与积极效果，再讲执行中的偏差与完善方向，不要一上来就否定。' }
+          ],
+          r: [['sn_2', '申论综合分析与面试思路一致'], ['ms_2', '计划组织'], ['sn_5', '文章写作的论证逻辑']]
+        }),
+        N({
+          id: 'ms_2', t: 'l', name: '计划组织协调',
+          freq: '高频',
+          d: [
+            '题型识别：要求组织活动、调研、宣传、培训、接待、会议等。',
+            '答题框架（事前—事中—事后）：① 事前：明确目的、制定方案（时间、地点、人员、内容、物资、预算）、请示领导、分工准备；② 事中：按流程推进、做好现场协调与记录、应对突发情况；③ 事后：总结成效、形成材料、反馈领导、建立长效机制。',
+            '高分关键：不要只念流程，要结合题目细节给出"针对性动作"——如调研要说明调研对象与方式（问卷、座谈、实地），宣传要说明渠道与形式（线上线下结合）。'
+          ],
+          k: [
+            '事前—事中—事后三段式不可缺',
+            '方案要包含时间、地点、人员、内容、物资',
+            '必须结合题目给具体动作，不能只背模板',
+            '结尾要有总结与成果转化'
+          ],
+          q: [
+            {
+              s: '【面试题】单位准备面向社区老年人开展一次反诈防骗宣传活动，领导让你负责，你会怎么组织？',
+              a: '答题要点：\n① 事前准备：与社区居委会对接，确定活动时间和场地（选老年人常去的社区活动室）；摸底社区老年人常见受骗类型（保健品、电信诈骗、养老投资）；准备宣传材料（通俗易懂的宣传册、案例讲解、音频视频）；安排人员分工（讲解、咨询、引导、摄影记录），并向领导报批方案。\n② 事中实施：现场布置横幅与展板；先播放典型案例视频，再由工作人员用方言或通俗语言讲解常见骗局与识别技巧；设置一对一咨询台解答疑问；组织互动问答并发放小礼品提升参与度；同步通过社区微信群、公告栏推送线上内容。\n③ 事后总结：回收反馈意见，统计参与人数与咨询问题，形成活动总结报领导；将宣传材料留在社区持续使用，并建议建立"社区反诈宣传常态化"机制。',
+              e: '解析：本题评分看"是否有针对性动作"。若只答"制定方案、组织实施、总结反馈"三句话，得分偏低。必须点出：对象是老年人（要用通俗语言、选合适场地）、主题是反诈（要摸底常见骗局）、形式要线上线下结合。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '调研类题目要点', c: '明确调研对象（谁）、方式（问卷/座谈/实地/数据）、内容（问什么）、成果（形成什么报告）。' },
+            { t: '宣传类题目要点', c: '明确宣传对象、渠道（线上线下）、形式（讲座/展板/短视频）、效果评估。' },
+            { t: '常见细节加分项', c: '考虑特殊群体需求（老年人、残疾人）、考虑天气与安全、考虑后续长效化。' }
+          ],
+          r: [['ms_3', '应急应变'], ['sn_4', '公文写作的方案思维'], ['ms_6', '无领导讨论中的组织协调']]
+        }),
+        N({
+          id: 'ms_3', t: 'l', name: '应急应变',
+          freq: '高频',
+          d: [
+            '题型识别：出现突发情况（群众投诉、媒体曝光、设备故障、交通事故、舆情危机），问"你怎么办"。',
+            '答题原则：① 以人为本，优先保障人身安全与群众利益；② 快速响应，先控制局面再查明原因；③ 及时汇报，不擅自做主；④ 依法依规处理，注意程序与留痕；⑤ 举一反三，完善后续机制。',
+            '答题框架：迅速判断情况 → 采取紧急措施 → 报告领导并协调 → 妥善处理后续 → 总结改进。'
+          ],
+          k: [
+            '先控制局面，再查原因',
+            '涉及人身安全时，生命优先',
+            '及时汇报，不越权处理',
+            '结尾要有举一反三的长效措施'
+          ],
+          q: [
+            {
+              s: '【面试题】你是社区服务中心工作人员。一位居民到大厅办理业务，因材料不齐被工作人员拒绝后情绪激动，在大厅大声吵闹并用手机拍摄视频，称要发到网上。此时大厅还有其他居民在等候，你怎么处理？',
+              a: '答题要点：\n① 立即响应，稳定情绪：主动上前，礼貌请居民到相对安静的调解区（避免影响其他办事群众），表明身份并耐心倾听其诉求。\n② 了解情况：核对其办理事项与所缺材料，判断是否存在一次性告知不到位、指引不清晰等问题。\n③ 分类处理：若确属材料不齐，耐心说明政策依据与补齐方式，提供清单并协助其准备；若属工作人员解释不清或态度问题，诚恳道歉并当场纠正；若属于可容缺办理的事项，按规定给予便利。\n④ 控制舆情：主动说明我们愿意配合其合理监督，提醒其发布内容应客观真实，避免因不实信息损害其他居民权益；如已发布，及时向领导报告并主动沟通澄清。\n⑤ 汇报与改进：将情况报告领导，建议完善一次性告知清单与窗口服务规范，组织培训，避免类似问题再次发生。',
+              e: '解析：本题考"情绪安抚 + 问题解决 + 舆情应对"三层能力。评分看：是否先稳定情绪、是否分情况处理、是否注意其他居民与舆情、是否事后改进。切忌回答"直接报警"或"置之不理"。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '突发事件处理优先级', c: '人身安全 > 现场秩序 > 事实查明 > 责任认定 > 长效改进。' },
+            { t: '舆情应对三原则', c: '态度诚恳、及时回应、事实说话；避免删帖式处理或强硬对抗。' },
+            { t: '常见应变场景', c: '群众投诉、媒体采访、设备故障、活动现场突发、领导临时交办紧急任务。' }
+          ],
+          r: [['ms_4', '人际关系'], ['ms_2', '计划组织'], ['cs_2', '处理方式需符合行政法规范']]
+        }),
+        N({
+          id: 'ms_4', t: 'l', name: '人际关系',
+          freq: '中频',
+          d: [
+            '题型识别：与领导、同事、群众的相处矛盾，如"领导交办任务与本职工作冲突""同事对你有误解"。',
+            '答题原则：① 尊重领导、团结同事、热情服务群众；② 遇到矛盾先从自身找原因，主动沟通；③ 服从安排但不盲从，必要时按程序反映；④ 涉及原则问题坚持底线，同时讲究方式方法。',
+            '答题框架：表明态度（正确看待）→ 分析原因（客观 + 主观）→ 沟通处理（具体方式）→ 后续改进（如何避免）。'
+          ],
+          k: [
+            '先讲态度，再讲方法',
+            '沟通要具体：何时、何地、如何说',
+            '涉及原则问题要守住底线',
+            '结尾落到自身改进与长期相处'
+          ],
+          q: [
+            {
+              s: '【面试题】你刚入职，领导交办一项紧急任务，但你手头还有一项重要工作未完成，两项工作时间冲突，你会怎么办？',
+              a: '答题要点：\n① 表明态度：服从工作安排，同时统筹兼顾，确保两项任务都不出错。\n② 梳理情况：立即评估两项工作的紧急程度、完成时限与所需时间，列出清单。\n③ 沟通协调：主动向领导汇报手头工作的进度与冲突点，请示优先级；如紧急任务更重要，建议先集中力量完成紧急任务，或请领导协调同事协助部分工作。\n④ 推进落实：按确定顺序推进，重要节点及时向领导反馈进度；如需加班，在保证质量的前提下合理安排。\n⑤ 总结改进：事后复盘时间管理问题，提升任务优先级判断与向上沟通能力，避免再次出现类似冲突。',
+              e: '解析：本题评分看"是否主动沟通""是否分清优先级""是否有后续改进"。不能答"我先做完紧急任务，本职工作以后再说"（丢本职）或"我先做完本职工作再加班做"（延误紧急任务）。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '与领导相处要点', c: '尊重、服从、及时汇报、主动补位；不同意见应私下沟通、按程序反映。' },
+            { t: '与同事相处要点', c: '换位思考、主动沟通、乐于协作、不背后议论。' },
+            { t: '与群众相处要点', c: '热情耐心、换位思考、政策讲清、办事公道。' }
+          ],
+          r: [['ms_3', '应急应变'], ['ms_1', '综合分析'], ['ms_5', '自我认知']]
+        }),
+        N({
+          id: 'ms_5', t: 'l', name: '自我认知与求职动机',
+          freq: '中频',
+          d: [
+            '题型识别："请介绍一下你自己""你为什么报考这个岗位""你的优点和缺点是什么""你未来的职业规划"。',
+            '答题原则：① 真实可信，不编造经历；② 与岗位要求高度匹配（突出专业背景、实践经历、性格优势）；③ 缺点要"真实但不致命"，并说明改进措施；④ 职业规划要与岗位发展路径一致。',
+            '高分技巧：用"经历—能力—岗位匹配"三段式讲优势；讲缺点时避免"我太追求完美"这类假缺点。'
+          ],
+          k: [
+            '优势要结合岗位要求',
+            '缺点要真实且可改进',
+            '求职动机要落在岗位价值与个人契合',
+            '职业规划分短期、中期、长期'
+          ],
+          q: [
+            {
+              s: '【面试题】请你谈谈你报考基层岗位的原因，以及你认为自己适合这份工作的优势。',
+              a: '答题要点：\n① 求职动机：一是认同岗位价值——基层工作直接服务群众，是政策落地的"最后一公里"，能真正解决问题；二是专业与经历匹配——我在校期间参与过××调研/志愿服务，积累了与群众沟通的经验；三是个人价值追求——希望在基层实践中锤炼能力、实现成长。\n② 个人优势：一是沟通协调能力，在××经历中学会了与不同群体打交道；二是文字与政策理解能力，擅长材料整理与政策梳理；三是抗压与学习能力，能快速适应新环境、掌握新业务。\n③ 职业规划：短期尽快熟悉业务、融入团队；中期成为业务骨干、能独立承担工作；长期在基层岗位上持续深耕，提升解决实际问题的能力。',
+              e: '解析：本题评分看"是否真诚""是否与岗位匹配""是否有具体经历支撑"。空喊"为人民服务"而不结合自身经历，得分不高。缺点题可用"我在××方面经验不足，已通过××方式改进"的结构。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '缺点题安全答法', c: '"我在××方面经验不足（例如：面对复杂群众诉求时处理技巧不够），已通过向同事请教、复盘总结等方式改进。"' },
+            { t: '经历描述 STAR 法', c: '情境（Situation）—任务（Task）—行动（Action）—结果（Result），讲经历时按此顺序最清晰。' },
+            { t: '避免的答法', c: '过度自夸、编造经历、说"我没有缺点"、职业规划与岗位无关。' }
+          ],
+          r: [['ms_4', '人际关系'], ['ms_7', '表达与礼仪'], ['ms_1', '综合分析']]
+        })
+      ]
+    }),
+    N({
+      id: 'ms_other', t: 'p', name: '无领导讨论与面试表达',
+      desc: '无领导讨论看"贡献度 + 协调力"，表达与礼仪看"整体印象"。这两项决定面试的临场表现。',
+      freq: '中频',
+      kids: [
+        N({
+          id: 'ms_6', t: 'l', name: '无领导讨论',
+          freq: '中频',
+          d: [
+            '无领导小组讨论：6-10 人围绕一个议题讨论并形成统一结论，考官观察每个人的表现。常见题型：排序题（多项事务排序）、方案选择题（多方案择优）、开放题（提出对策）。',
+            '评分维度：参与度（是否积极发言）、贡献度（是否提出有价值的观点）、协调能力（是否推动共识）、逻辑与表达、情绪稳定性。',
+            '高分策略：① 开场先做"破冰者"，提出讨论框架与时间分配；② 发言要有增量（补充新信息、新维度），不重复他人观点；③ 善用"总结+推进"话术，如"刚才大家的意见主要集中在两点，我补充第三点……"；④ 出现分歧时求同存异，推动形成结论；⑤ 不抢话、不攻击他人、不冷场。'
+          ],
+          k: [
+            '发言要有增量，不能重复',
+            '主动承担"计时者""记录者""总结者"角色',
+            '分歧时先求同，再引导取舍',
+            '情绪稳定，不与他人争执'
+          ],
+          q: [
+            {
+              s: '【无领导讨论】社区计划用 20 万元开展一项惠民项目，现有六个备选方案：① 增设充电桩；② 改造老旧健身器材；③ 建立社区图书角；④ 举办邻里文化节；⑤ 增设儿童托管班；⑥ 改造社区照明。请与组员讨论并形成统一的优先顺序与资金分配方案。',
+              a: '讨论思路与个人发言要点：\n① 破冰定框架：建议先明确排序标准（如：受益人数、紧迫性、资金效益、可持续性），再按标准打分排序，避免各说各话。\n② 提出标准并举例：照明改造受益面最广、安全性最紧迫；充电桩需求集中且涉及安全；儿童托管解决双职工家庭痛点；健身器材与图书角属于提升型需求；文化节是一次性活动、可持续性弱。\n③ 补充增量信息：建议采用"安全类优先 + 需求集中类次之 + 提升类最后"的梯度，资金按 6:5:4:3:1:1 之类的比例分配，并保留一部分作为维护基金。\n④ 推动共识：总结各方案的共性意见，提出折中方案（如先做照明与充电桩，剩余资金分两年投入托管与图书角），并请组员表决确认。',
+              e: '解析：无领导讨论的评分不看"你选了什么"，而看"你的发言是否有增量、是否推动共识"。上述要点中"先定标准再排序"和"提出折中方案推动共识"是两个最有效的高分动作。',
+              lv: '进阶'
+            }
+          ],
+          x: [
+            { t: '角色分工建议', c: '破冰者（定框架）、计时者（控节奏）、记录者（归纳观点）、总结者（代表汇报）——主动承担角色能显著提升贡献度。' },
+            { t: '常用推进话术', c: '"我同意 A 的观点，并补充……""我们能否先确定标准？""时间还剩 5 分钟，建议进入方案收敛阶段。"' },
+            { t: '禁忌行为', c: '长时间沉默、抢话打断、重复他人观点、贬低他人方案、拒绝妥协导致小组无法形成结论。' }
+          ],
+          r: [['ms_2', '计划组织'], ['ms_1', '综合分析'], ['ms_7', '表达与礼仪']]
+        }),
+        N({
+          id: 'ms_7', t: 'l', name: '面试礼仪与答题表达',
+          freq: '高频',
+          d: [
+            '礼仪要点：着装整洁得体（正装或商务休闲，避免过于随意）；提前 15-30 分钟到场；进门礼貌问好、坐姿端正、眼神交流自然；离场道谢并轻轻关门。',
+            '表达要点：① 语速适中，声音洪亮清晰；② 用"第一、第二、第三"分条表达，让考官听清结构；③ 避免口头禅（"嗯、那个、然后"）；④ 遇到没听清的题，礼貌请求重复一遍，不要硬答；⑤ 答题时间控制在题目规定范围内，不要超时。',
+            '临场技巧：拿到题目先思考 30-60 秒，列出要点提纲再开口；答完不要急着补充；保持微笑与自信。'
+          ],
+          k: [
+            '先想提纲再开口，避免边想边说',
+            '分条表达，让考官听清结构',
+            '语速适中、声音清晰、眼神交流',
+            '不超时、不硬答没听清的题'
+          ],
+          q: [
+            {
+              s: '【面试情境】你正在答题，突然发现自己把某项政策的关键表述说错了。此时你会怎么处理？',
+              a: '处理要点：\n① 保持镇定，不要慌乱停顿，可自然衔接一句"我补充说明一下"，然后用更准确的说法纠正。\n② 若只是个别措辞不准，可在该题结束前简短更正；若属于事实性错误，应主动承认并更正，不要掩饰或强词夺理。\n③ 表情与语气保持平稳，继续完成后续要点，不要因小错影响整体状态。\n④ 事后复盘：把这道题的政策表述重新整理，加强记忆，避免同类错误。',
+              e: '解析：面试考查临场应变与诚信。坦诚更正比硬撑更能体现真实水平；关键是不要因此中断答题节奏。',
+              lv: '基础'
+            }
+          ],
+          x: [
+            { t: '思考时间分配', c: '一般 3 题 15 分钟的面试，思考 30-60 秒/题，答题 3-4 分钟/题。' },
+            { t: '开场与结尾句式', c: '开场"考生思考完毕，现在开始答题"；结尾"以上就是我的回答，谢谢"。' },
+            { t: '常见减分项', c: '衣冠不整、频繁看稿、语速过快、口头禅多、超时、答非所问。' }
+          ],
+          r: [['ms_1', '综合分析'], ['ms_5', '自我认知'], ['ms_6', '无领导讨论']]
+        })
+      ]
+    })
+  ]
+});
+
+/* ---- 90_exams.js ---- */
+/* ============ 考试入口（引用科目库，避免重复维护） ============ */
+KB.exams = [
+  N({
+    id: 'guokao', t: 'e', name: '国家公务员考试（国考）',
+    desc: '中央机关及其直属机构考试录用公务员。笔试公共科目为行测 + 申论，报考中央机关及其省级直属机构综合管理类职位的考副省级卷，报考市（地）级及以下综合管理类职位的考地市级卷。',
+    examNote: '时间线：公告（10 月中下旬）→ 报名（10 月下旬至 11 月初）→ 笔试（11 月下旬或 12 月初）→ 成绩（1 月）→ 面试（2-3 月）。',
+    kids: [
+      N({ id: 'gk_xingce', t: 's', name: '行政职业能力测验', ref: 'xingce', examNote: '国考 120 分钟，副省级 135 题 / 地市级 130 题；2025 年起行测增设"政治理论"部分。' }),
+      N({ id: 'gk_shenlun', t: 's', name: '申论', ref: 'sn', examNote: '国考 180 分钟，副省级 5 题（含大作文）、地市级 4 题；材料 5000-8000 字。' }),
+      N({ id: 'gk_mianshi', t: 's', name: '面试', ref: 'ms', examNote: '多为结构化面试，15-20 分钟 3-5 题；部分系统（税务、铁路公安、银保监）有专业题或无领导讨论。' })
+    ]
+  }),
+  N({
+    id: 'shengkao', t: 'e', name: '省公务员考试（省考／多省联考）',
+    desc: '各省（自治区、直辖市）考试录用公务员，多数省份参加多省联考（同一时间、统一命题或联合命题）。公共科目同为行测 + 申论，题量与难度略低于国考，但部分省份（如江苏、浙江、广东）有特色题型。',
+    examNote: '时间线：公告（1-3 月）→ 报名（2-4 月）→ 笔试（3-4 月，多省联考多为同一周末）→ 成绩（4-5 月）→ 面试（5-6 月）。',
+    kids: [
+      N({ id: 'sk_xingce', t: 's', name: '行政职业能力测验', ref: 'xingce', examNote: '联考一般 120 分钟，120-140 题；江苏、浙江、广东等省保留数字推理。' }),
+      N({ id: 'sk_shenlun', t: 's', name: '申论', ref: 'sn', examNote: '一般 150 分钟，3-4 题；材料 4000-6000 字，部分省份不考大作文。' }),
+      N({ id: 'sk_mianshi', t: 's', name: '面试', ref: 'ms', examNote: '多为结构化面试；广东等省份采用无领导讨论。' })
+    ]
+  }),
+  N({
+    id: 'xuandiao', t: 'e', name: '选调生考试',
+    desc: '各级组织部门面向高校优秀应届毕业生定向招录的公务员，分定向选调（面向指定高校）和普通选调（面向省内高校）。笔试科目与省考接近，部分定向选调增加特色测试。',
+    examNote: '时间线：定向选调公告多在 10-12 月（与国考同期），普通选调多与省考同期（3-4 月）。',
+    kids: [
+      N({ id: 'xd_xingce', t: 's', name: '行政职业能力测验', ref: 'xingce', examNote: '题量与省考接近，部分定向选调试卷含政治理论比重更高的特色题。' }),
+      N({ id: 'xd_shenlun', t: 's', name: '申论', ref: 'sn', examNote: '与省考一致，主题常涉及基层治理、青年担当、乡村振兴。' }),
+      N({ id: 'xd_mianshi', t: 's', name: '面试', ref: 'ms', examNote: '结构化面试为主，部分省份增加基层情景模拟题。' })
+    ]
+  }),
+  N({
+    id: 'shiye', t: 'e', name: '事业单位考试',
+    desc: '事业单位公开招聘考试，笔试科目通常为"职业能力倾向测验 + 综合应用能力"，分别对应行测与申论的能力要求，但题型更贴近基层实务，常识与公文比重更高。',
+    examNote: '时间线：各省自主组织，多为 4-6 月或下半年联考（5 月、10 月两次全国联考）。',
+    kids: [
+      N({ id: 'sy_xingce', t: 's', name: '职业能力倾向测验', ref: 'xingce', examNote: '分 A（综合管理）、B（社会科学专技）、C（自然科学专技）、D（中小学教师）、E（医疗卫生）五类；常识判断与判断推理比重高，数量关系偏简单。' }),
+      N({ id: 'sy_shenlun', t: 's', name: '综合应用能力', ref: 'sn', examNote: '与申论高度相似，更侧重材料处理、公文写作与基层实务，案例分析题常见。' }),
+      N({ id: 'sy_mianshi', t: 's', name: '面试', ref: 'ms', examNote: '结构化面试为主，题目贴近基层工作实际，应急应变与人际关系比重较高。' })
+    ]
+  })
+];
+
+</script>
+<script>
+/* ===================== 应用逻辑 ===================== */
+(function(){
+"use strict";
+var LS_KEY = "kaogong_workbench_v1";
+var store = { exam:"guokao", focus:"guokao", sel:"guokao", mastery:{}, notes:{}, wrong:{}, custom:[], edits:{}, collapsed:{}, mapState:{}, mapExpandAll:false, answers:{} };
+
+/* ---------- 基础工具 ---------- */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){} }
+function load(){ try{ var s=localStorage.getItem(LS_KEY); if(s){ var o=JSON.parse(s); for(var k in o) store[k]=o[k]; } }catch(e){} }
+var TYPE_NAME={e:"考试",s:"科目",m:"模块",p:"考点",d:"细分考点",l:"末端知识点"};
+var TYPE_COLOR={e:"#4f46e5",s:"#0891b2",m:"#059669",p:"#d97706",d:"#db2777",l:"#2563eb"};
+
+/* ---------- 树解析（考试 → 科目 → …） ---------- */
+function baseOf(n){ return (n.ref && KB.lib[n.ref]) ? KB.lib[n.ref] : n; }
+function customKids(id){ return store.custom.filter(function(c){return c.parentId===id;}); }
+function kidsOf(n, examId){
+  var ks = (n.kids||[]).slice();
+  if(n.ref && KB.lib[n.ref]) ks = (KB.lib[n.ref].kids||[]).slice();
+  ks = ks.concat(customKids(n.id));
+  if(examId) ks = ks.filter(function(k){ return !k.exams || k.exams.indexOf(examId)>=0; });
+  return ks;
+}
+function isLeaf(n){ return n.t==="l"; }
+function examNode(id){
+  for(var i=0;i<KB.exams.length;i++) if(KB.exams[i].id===id) return KB.exams[i];
+  return KB.exams[0];
+}
+function pathOf(id, examId){
+  var root=examNode(examId||store.exam), path=[root];
+  function dfs(node){
+    if(node.id===id) return true;
+    var ks=kidsOf(node, examId||store.exam);
+    for(var i=0;i<ks.length;i++){ path.push(ks[i]); if(dfs(ks[i])) return true; path.pop(); }
+    return false;
+  }
+  dfs(root);
+  return path;
+}
+function nodeById(id, examId){
+  var p=pathOf(id, examId);
+  return p.length? p[p.length-1] : null;
+}
+function allNodes(examId){
+  var out=[]; var root=examNode(examId);
+  (function dfs(n){ out.push(n); kidsOf(n, examId).forEach(dfs); })(root);
+  return out;
+}
+function allLeaves(examId){ return allNodes(examId).filter(isLeaf); }
+
+/* ---------- 统计 ---------- */
+function stats(examId){
+  var ls=allLeaves(examId), m={todo:0,learning:0,mastered:0};
+  ls.forEach(function(l){ var s=store.mastery[l.id]||"todo"; m[s]=(m[s]||0)+1; });
+  return {total:ls.length, m:m};
+}
+
+/* ---------- 顶部 ---------- */
+function renderTabs(){
+  $("examTabs").innerHTML = KB.exams.map(function(e){
+    return '<button class="exam-tab'+(e.id===store.exam?" on":"")+'" data-exam="'+e.id+'">'+esc(e.name.replace(/（.*）/,""))+'</button>';
+  }).join("");
+}
+function renderProgress(){
+  var s=stats(store.exam), done=s.m.mastered, pct=s.total? Math.round(done/s.total*100):0;
+  $("progress").innerHTML =
+    '<span>已掌握 <b style="color:var(--ok)">'+done+'</b>/'+s.total+'</span>'+
+    '<span class="bar"><i style="width:'+pct+'%"></i></span>'+
+    '<span>学习中 '+s.m.learning+'</span>';
+}
+
+/* ---------- 左侧树 ---------- */
+function renderTree(){
+  var root=examNode(store.exam), html="";
+  function render(n, depth){
+    var ks=kidsOf(n, store.exam), leaf=isLeaf(n);
+    var collapsed=!!store.collapsed[n.id];
+    var st=store.mastery[n.id];
+    var badge = leaf ? (st==="mastered"?'<span class="st" style="color:var(--ok)">●</span>':(st==="learning"?'<span class="st" style="color:var(--warn)">●</span>':'')) : '<span class="st leafcount">'+countLeaves(n)+'</span>';
+    html += '<div class="tnode"><div class="tline'+(store.sel===n.id?" sel":"")+'" data-id="'+n.id+'">'+
+      '<span class="tw" data-tw="'+n.id+'">'+(ks.length? (collapsed?"▸":"▾"):"")+'</span>'+
+      '<span class="dot" style="background:'+TYPE_COLOR[n.t]+'"></span>'+
+      '<span class="tn" title="'+esc(n.name)+'">'+esc(n.name)+'</span>'+badge+
+      '<span class="tedit" data-edit="'+n.id+'" title="编辑该节点">✎</span></div>';
+    if(ks.length && !collapsed){
+      html += '<div class="tkids">';
+      ks.forEach(function(k){ render(k, depth+1); });
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+  function countLeaves(n){
+    if(isLeaf(n)) return 1;
+    var c=0; kidsOf(n, store.exam).forEach(function(k){ c+=countLeaves(k); }); return c;
+  }
+  render(root,0);
+  $("tree").innerHTML=html;
+  $("treeCount").textContent = stats(store.exam).total+" 个知识点";
+}
+
+/* ---------- 面包屑 ---------- */
+function renderCrumb(){
+  var p=pathOf(store.focus);
+  $("crumb").innerHTML = p.map(function(n,i){
+    var nm = (n.ref && KB.lib[n.ref] && n.name) ? n.name : (n.name||baseOf(n).name);
+    return (i? '<span>›</span>':'')+'<a data-id="'+n.id+'">'+esc(nm)+'</a>';
+  }).join("");
+}
+
+/* ---------- 思维导图 ---------- */
+var NODE_H=34, V_GAP=12, H_GAP=62, CHAR_W=13;
+function labelOf(n){ var nm=n.name||baseOf(n).name; return nm; }
+function nodeWidth(n){
+  var nm=labelOf(n), len=0;
+  for(var i=0;i<nm.length;i++) len += nm.charCodeAt(i)>255 ? 1 : 0.55;
+  return Math.max(70, Math.min(230, Math.round(len*CHAR_W)+26));
+}
+function mapCollapsed(n, depth){
+  var st=store.mapState[n.id];
+  if(st===true) return false;
+  if(st===false) return true;
+  return depth>=2 && !store.mapExpandAll;
+}
+function buildLayout(rootId){
+  var root=nodeById(rootId, store.exam) || examNode(store.exam);
+  var nodes=[], links=[];
+  function rec(n, depth){
+    var ks = isLeaf(n)? [] : kidsOf(n, store.exam);
+    var collapsed = depth>0 && mapCollapsed(n, depth);
+    var item={n:n, depth:depth, w:nodeWidth(n), h:NODE_H, kids:collapsed?[]:ks, x:0, y:0, collapsed:collapsed, hasKids:ks.length>0};
+    nodes.push(item);
+    item.childItems=item.kids.map(function(k){ return rec(k, depth+1); });
+    var groupH = item.childItems.length
+      ? item.childItems.reduce(function(a,c){return a+c.subH;},0) + V_GAP*(item.childItems.length-1) : 0;
+    item.groupH=groupH;
+    item.subH=Math.max(item.h, groupH);
+    item.childItems.forEach(function(c){ links.push({from:item,to:c}); });
+    return item;
+  }
+  var r=rec(root,0);
+  /* 每一层用统一的列起点（该层最大节点宽度），避免不同分支宽度不同造成的横向重叠 */
+  var maxW={}, maxDepth=0;
+  nodes.forEach(function(it){
+    maxW[it.depth]=Math.max(maxW[it.depth]||0, it.w);
+    maxDepth=Math.max(maxDepth, it.depth);
+  });
+  var colX=[0];
+  for(var d=1; d<=maxDepth; d++) colX[d]=colX[d-1]+maxW[d-1]+H_GAP;
+  /* 纵向：子节点组以父节点中心对齐，并逐层累加偏移（此前缺少父级偏移导致跨分支重叠） */
+  (function place(item, x, y){
+    item.x=x; item.y=y;
+    if(!item.childItems.length) return;
+    var cy = y + item.h/2 - item.groupH/2;
+    item.childItems.forEach(function(c){
+      place(c, colX[item.depth+1], cy + (c.subH - c.h)/2);
+      cy += c.subH + V_GAP;
+    });
+  })(r, 0, 0);
+  return {nodes:nodes, links:links, root:r};
+}
+function renderMap(){
+  var L=buildLayout(store.focus);
+  var g=$("mapg"), parts=[];
+  L.links.forEach(function(l){
+    var x1=l.from.x+l.from.w, y1=l.from.y+l.from.h/2, x2=l.to.x, y2=l.to.y+l.to.h/2;
+    var mx=(x1+x2)/2;
+    parts.push('<path d="M'+x1+','+y1+' C'+mx+','+y1+' '+mx+','+y2+' '+x2+','+y2+'" fill="none" stroke="#c9d2e0" stroke-width="1.4"/>');
+  });
+  L.nodes.forEach(function(it){
+    var n=it.n, color=TYPE_COLOR[n.t], nm=labelOf(n);
+    var st=store.mastery[n.id];
+    var stroke = (n.id===store.sel)? "#1d4ed8" : (st==="mastered"?"#16a34a":(st==="learning"?"#d97706":"#dbe1ea"));
+    var fill = (n.id===store.sel)? "#eaf1ff" : "#ffffff";
+    var maxChars = Math.max(4, Math.floor((it.w-26)/CHAR_W));
+    var shown = nm.length>maxChars ? nm.slice(0,maxChars-1)+"…" : nm;
+    var hasKids = it.hasKids;
+    var tog = hasKids ? '<g class="tog" data-tw="'+n.id+'" style="cursor:pointer"><circle cx="'+(it.x-1)+'" cy="'+(it.y+it.h/2)+'" r="7" fill="#fff" stroke="#c9d2e0"/>'+
+        '<text x="'+(it.x-1)+'" y="'+(it.y+it.h/2+4)+'" text-anchor="middle" font-size="11" fill="#5b6676">'+(it.collapsed?"+":"−")+'</text></g>' : '';
+    parts.push('<g class="mnode" data-id="'+n.id+'" style="cursor:pointer">'+
+      '<rect x="'+it.x+'" y="'+it.y+'" width="'+it.w+'" height="'+it.h+'" rx="8" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(n.id===store.sel?2:1.2)+'"/>'+
+      '<rect x="'+it.x+'" y="'+it.y+'" width="5" height="'+it.h+'" rx="2" fill="'+color+'"/>'+
+      '<text x="'+(it.x+14)+'" y="'+(it.y+it.h/2+5)+'" font-size="13" fill="#1f2733">'+esc(shown)+'</text>'+
+      '<title>'+esc(nm)+'</title></g>'+tog);
+  });
+  g.innerHTML=parts.join("");
+  fitMap();
+}
+var view={x:20,y:20,k:1};
+function applyView(){
+  $("mapg").setAttribute("transform","translate("+view.x+","+view.y+") scale("+view.k+")");
+}
+function fitMap(){
+  var g=$("mapg"), svg=$("map");
+  var bb=g.getBBox ? g.getBBox() : {x:0,y:0,width:600,height:400};
+  var W=svg.clientWidth||800, H=svg.clientHeight||500;
+  var k=Math.min(W/(bb.width+60), H/(bb.height+60), 1.15);
+  if(k<0.62){
+    // 节点太多时不再缩到看不清：保持可读字号，靠左上对齐，其余靠拖拽/缩放浏览
+    k=0.62;
+    view.k=k;
+    view.x=24-bb.x*k;
+    view.y=24-bb.y*k;
+    applyView();
+    return;
+  }
+  k=Math.max(0.25, k);
+  view.k=k;
+  view.x=Math.max(20,(W-bb.width*k)/2 - bb.x*k);
+  view.y=Math.max(20,(H-bb.height*k)/2 - bb.y*k);
+  applyView();
+}
+
+/* ---------- 详情面板 ---------- */
+function info(n, examId){
+  var b=baseOf(n);
+  return {
+    name: n.name || b.name,
+    desc: n.desc || b.desc || "",
+    freq: b.freq || n.freq,
+    note: n.examNote || (b.note && b.note[examId||store.exam]) || ""
+  };
+}
+function renderDetail(keepScroll){
+  var body=$("right").querySelector(".col-body");
+  var top = keepScroll && body ? body.scrollTop : 0;
+  var n = nodeById(store.sel, store.exam) || examNode(store.exam);
+  var inf=info(n), html="";
+  var path=pathOf(n.id);
+  html += '<h2 class="d-title">'+esc(inf.name)+'</h2>';
+  html += '<div class="d-meta"><span class="tag type">'+TYPE_NAME[n.t]+'</span>'+
+          (inf.freq?'<span class="tag freq">'+esc(inf.freq)+'</span>':'')+
+          (n.custom?'<span class="tag">自建</span>':'')+
+          '<span class="tag">'+esc(path.slice(1,-1).map(function(x){return x.name;}).join(" › ")||"顶层")+'</span></div>';
+  if(inf.note) html += '<div class="note-box"><b>本考试说明：</b>'+esc(inf.note)+'</div>';
+  html += actionBar(n);
+  if(inf.desc) html += '<div class="d-desc">'+esc(inf.desc)+'</div>';
+
+  if(isLeaf(n)){
+    html += masteryBar(n);
+    if(n.d && n.d.length){
+      html += '<div class="sec">考点讲解</div>';
+      n.d.forEach(function(p){ html += '<p class="para">'+esc(p)+'</p>'; });
+    }
+    if(n.k && n.k.length){
+      html += '<div class="sec">重难点</div><ul class="klist">';
+      n.k.forEach(function(k){ html += '<li>'+esc(k)+'</li>'; });
+      html += '</ul>';
+    }
+    if(n.q && n.q.length){
+      html += '<div class="sec">例题与解析（'+n.q.length+' 题）</div>';
+      n.q.forEach(function(q,i){ html += questionCard(n, q, i, false); });
+    }
+    if(n.x && n.x.length){
+      html += '<div class="sec">举一反三</div>';
+      n.x.forEach(function(x){ html += '<div class="xcard"><h4>'+esc(x.t)+'</h4><p>'+esc(x.c)+'</p></div>'; });
+    }
+    if(n.r && n.r.length){
+      html += '<div class="sec">关联考点</div><div class="rel">';
+      n.r.forEach(function(r){
+        var t=nodeById(r[0], store.exam);
+        if(!t) return;
+        var ti=info(t);
+        html += '<div class="relitem" data-goto="'+t.id+'"><b>'+esc(ti.name)+'</b><span>'+esc(r[1])+'</span></div>';
+      });
+      html += '</div>';
+    }
+    html += '<div class="sec">我的笔记</div>';
+    html += '<textarea class="note" id="noteArea" placeholder="记录你的理解、易错点、补充题目…（自动保存）">'+esc(store.notes[n.id]||"")+'</textarea>';
+    html += navRow(n);
+  } else {
+    var ks=kidsOf(n, store.exam);
+    if(ks.length){
+      html += '<div class="sec">下级内容（'+ks.length+'）</div><div class="kids-grid">';
+      ks.forEach(function(k){
+        var ki=info(k), sub=kidsOf(k, store.exam);
+        html += '<div class="kidcard" data-goto="'+k.id+'"><h4><span class="dot" style="background:'+TYPE_COLOR[k.t]+'"></span>'+esc(ki.name)+'</h4>'+
+          '<p>'+esc(ki.desc|| (isLeaf(k)? ((k.d||[])[0]||"") : (sub.length+" 项下级内容")))+'</p></div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="empty">该节点暂无下级内容，可点击顶部"新增知识点"补充。</div>';
+    }
+  }
+  $("detail").innerHTML=html;
+  bindNote();
+  if(keepScroll && body) body.scrollTop=top;
+}
+function actionBar(n){
+  var leaf=isLeaf(n), edited=!!store.edits[n.id];
+  var addTarget = leaf ? (pathOf(n.id).length>1 ? pathOf(n.id)[pathOf(n.id).length-2].id : n.id) : n.id;
+  return '<div class="d-actions no-print">'+
+    '<button class="btn" data-act="edit">✎ 编辑'+(leaf?'本知识点':'本节点')+'</button>'+
+    '<button class="btn" data-act="add" data-target="'+addTarget+'">＋ '+(leaf?'在上级新增':'新增下级')+'</button>'+
+    (n.custom ? '<button class="btn danger" data-act="del">删除</button>' : '')+
+    (!n.custom && edited ? '<button class="btn" data-act="reset">还原默认</button>' : '')+
+    (edited ? '<span class="tag edited">已修改</span>' : '')+
+    '</div>';
+}
+function masteryBar(n){
+  var cur=store.mastery[n.id]||"todo";
+  return '<div class="mastery">'+
+    '<button class="mbtn todo'+(cur==="todo"?" on":"")+'" data-m="todo">未学习</button>'+
+    '<button class="mbtn learning'+(cur==="learning"?" on":"")+'" data-m="learning">学习中</button>'+
+    '<button class="mbtn mastered'+(cur==="mastered"?" on":"")+'" data-m="mastered">已掌握</button></div>';
+}
+function navRow(n){
+  var ls=allLeaves(store.exam), i=ls.findIndex(function(x){return x.id===n.id;});
+  var prev=i>0?ls[i-1]:null, next=i>=0&&i<ls.length-1?ls[i+1]:null;
+  return '<div class="nav-row">'+
+    (prev?'<button class="btn" data-goto="'+prev.id+'">← 上一知识点</button>':'')+
+    (next?'<button class="btn" data-goto="'+next.id+'">下一知识点 →</button>':'')+'</div>';
+}
+function qKey(n,i){ return n.id+"#"+i; }
+function questionCard(n, q, i, inModal){
+  var key=qKey(n,i), picked=store.answers[key], revealed = !!picked && picked.reveal;
+  var html='<div class="qcard" data-q="'+key+'">';
+  html += '<div class="qhead"><span>第 '+(i+1)+' 题'+(q.lv?' · '+esc(q.lv):'')+'</span>'+
+          '<span>'+(store.wrong[key]?'<b style="color:var(--danger)">已在错题本</b>':'')+'</span></div>';
+  html += '<div class="qstem">'+esc(q.s)+'</div>';
+  if(q.o && q.o.length){
+    q.o.forEach(function(o){
+      var letter=o.charAt(0), cls="opt";
+      if(picked && picked.choice===letter) cls += " pick";
+      if(revealed){
+        if(letter===q.a) cls += " right";
+        else if(picked.choice===letter) cls += " wrong";
+      }
+      html += '<button class="'+cls+'" data-opt="'+letter+'" data-q="'+key+'">'+esc(o)+'</button>';
+    });
+  }
+  html += '<div class="qbtn">'+
+    '<button class="btn primary" data-reveal="'+key+'">'+(revealed?"隐藏答案":"查看答案与解析")+'</button>'+
+    (q.o?'<button class="btn warn" data-wrong="'+key+'">'+(store.wrong[key]?"移出错题本":"加入错题本")+'</button>':'')+
+    '<button class="btn" data-goto="'+n.id+'">'+(inModal?"进入该知识点":"定位到知识点")+'</button>'+
+    '</div>';
+  if(revealed){
+    html += '<div class="ans"><b>参考答案：'+esc(q.a)+'</b>\n'+esc(q.e)+'</div>';
+  }
+  html += '</div>';
+  return html;
+}
+function bindNote(){
+  var ta=$("noteArea");
+  if(!ta) return;
+  ta.addEventListener("input", function(){
+    store.notes[store.sel]=ta.value; save();
+  });
+}
+
+/* ---------- 导航 ---------- */
+function go(id, opt){
+  opt=opt||{};
+  var n=nodeById(id, store.exam);
+  if(!n) return;
+  store.sel=id;
+  if(!isLeaf(n) && opt.focus!==false) store.focus=id;
+  var p=pathOf(id);
+  if(isLeaf(n)){
+    // 聚焦到其父节点，并展开路径，保证地图可见
+    store.focus = p.length>1 ? p[p.length-2].id : store.focus;
+  }
+  p.forEach(function(x){
+    if(x.id===id) return;
+    store.collapsed[x.id]=false;
+    store.mapState[x.id]=true;
+  });
+  save(); renderAll();
+}
+function renderAll(){
+  renderTabs(); renderProgress(); renderTree(); renderCrumb(); renderMap(); renderDetail();
+}
+
+/* ---------- 搜索 ---------- */
+function highlight(txt, kw){
+  if(!kw) return esc(txt);
+  var t=esc(txt), k=esc(kw);
+  return t.split(k).join("<mark>"+k+"</mark>");
+}
+function doSearch(kw){
+  if(!kw){ renderTree(); return; }
+  kw=kw.trim().toLowerCase();
+  var res=[];
+  allNodes(store.exam).forEach(function(n){
+    var b=baseOf(n), nm=(n.name||b.name||"");
+    var hay=[nm, n.desc||b.desc||""];
+    if(n.d) hay=hay.concat(n.d);
+    if(n.k) hay=hay.concat(n.k);
+    if(n.q) n.q.forEach(function(q){ hay.push(q.s); });
+    if(n.x) n.x.forEach(function(x){ hay.push(x.t); hay.push(x.c); });
+    var joined=hay.join(" ").toLowerCase();
+    if(joined.indexOf(kw)>=0){
+      var snippet="";
+      for(var i=0;i<hay.length;i++){
+        if(hay[i].toLowerCase().indexOf(kw)>=0){ snippet=hay[i]; break; }
+      }
+      res.push({n:n, snippet:snippet});
+    }
+  });
+  $("tree").innerHTML = res.length? res.map(function(r){
+    var p=pathOf(r.n.id).map(function(x){return x.name;}).join(" › ");
+    return '<div class="sresult" data-goto="'+r.n.id+'"><b>'+highlight(r.n.name||baseOf(r.n).name, kw)+'</b>'+
+      '<div class="sp">'+esc(p)+'</div><div class="sn">'+highlight(r.snippet.slice(0,90), kw)+'</div></div>';
+  }).join("") : '<div class="empty">未找到相关内容</div>';
+}
+
+/* ---------- 弹窗 ---------- */
+var modalRerender=null;
+function openModal(title, bodyHtml, footerHtml, rerender){
+  $("modalRoot").innerHTML='<div class="modal-mask"><div class="modal"><header><span>'+esc(title)+'</span>'+
+    '<button class="btn" id="mClose">关闭</button></header><div class="mbody">'+bodyHtml+'</div>'+
+    (footerHtml?'<footer>'+footerHtml+'</footer>':'')+'</div></div>';
+  $("mClose").onclick=closeModal;
+  modalRerender=rerender||null;
+}
+function closeModal(){ $("modalRoot").innerHTML=""; modalRerender=null; }
+
+/* 随机抽查 */
+var quizState=null;
+function newQuiz(){
+  var ls=allLeaves(store.exam).filter(function(l){ return l.q && l.q.length; });
+  if(!ls.length){ openModal("随机抽查", '<div class="empty">当前考试下暂无题目</div>'); return; }
+  var l=ls[Math.floor(Math.random()*ls.length)];
+  quizState={leafId:l.id, idx:Math.floor(Math.random()*l.q.length)};
+  quiz();
+}
+function quiz(){
+  if(!quizState) return newQuiz();
+  var l=nodeById(quizState.leafId, store.exam);
+  if(!l || !l.q || !l.q[quizState.idx]) return newQuiz();
+  var q=l.q[quizState.idx];
+  openModal("随机抽查 · "+info(l).name,
+    '<div class="hint" style="margin-bottom:10px">先自己作答，再点击"查看答案与解析"。答错的题可加入错题本。</div>'+
+    questionCard(l, q, quizState.idx, true),
+    '<button class="btn" id="mNext">换一题</button>',
+    quiz);
+  $("mNext").onclick=newQuiz;
+}
+/* 错题本 */
+function wrongBook(){
+  var keys=Object.keys(store.wrong).filter(function(k){return store.wrong[k];});
+  if(!keys.length){ openModal("错题本", '<div class="empty">错题本为空。在题目卡片中点击"加入错题本"即可收录。</div>'); return; }
+  var html="";
+  keys.forEach(function(k){
+    var parts=k.split("#"), n=nodeById(parts[0], store.exam);
+    if(!n || !n.q) return;
+    var idx=parseInt(parts[1],10), q=n.q[idx];
+    if(!q) return;
+    html += '<div style="margin-bottom:16px"><div class="sec">'+esc(info(n).name)+'</div>'+questionCard(n,q,idx,true)+'</div>';
+  });
+  openModal("错题本（"+keys.length+" 题）", html, null, wrongBook);
+}
+/* 新增知识点 */
+function addNode(prefillParent){
+  var parent = prefillParent || store.sel;
+  var pn=nodeById(parent, store.exam);
+  if(pn && isLeaf(pn)){
+    // 末端知识点下不能再挂子节点，自动改挂到它的上级
+    var pp=pathOf(pn.id);
+    parent = pp.length>1 ? pp[pp.length-2].id : parent;
+    pn = nodeById(parent, store.exam);
+  }
+  var leaves=allLeaves(store.exam);
+  var opts = leaves.map(function(l){ return '<option value="'+l.id+'">'+esc(info(l).name)+'</option>'; }).join("");
+  var body =
+   '<div class="field"><label>上级节点</label><input id="fParentName" value="'+esc(pn?info(pn).name:"")+'" disabled></div>'+
+   '<div class="field"><label>节点类型</label><select id="fType"><option value="l">末端知识点（含讲解与题目）</option><option value="p">考点（可继续下钻）</option></select></div>'+
+   '<div class="field"><label>名称 *</label><input id="fName" placeholder="如：成语辨析·对象误用"></div>'+
+   '<div class="field"><label>考频</label><select id="fFreq"><option value="高频">高频</option><option value="中频">中频</option><option value="低频">低频</option></select></div>'+
+   '<div class="field"><label>概述 / 考点讲解（每行一段）</label><textarea id="fDesc" placeholder="每行一段，讲解时每行作为一段显示"></textarea></div>'+
+   '<div id="leafFields">'+
+   '<div class="field"><label>重难点（每行一条）</label><textarea id="fKey" placeholder="每行一条"></textarea></div>'+
+   '<div class="field"><label>例题题干（每行一道题）</label><textarea id="fStem" placeholder="每行一道题的题干"></textarea></div>'+
+   '<div class="field"><label>选项（每行一道题的 4 个选项，用 | 分隔；主观题留空）</label><textarea id="fOpt" placeholder="例：A. 选项一 | B. 选项二 | C. 选项三 | D. 选项四"></textarea></div>'+
+   '<div class="field"><label>参考答案（每行一道，与题干对应）</label><textarea id="fAns" placeholder="客观题填 A/B/C/D，主观题填参考要点"></textarea></div>'+
+   '<div class="field"><label>解析（每行一道）</label><textarea id="fExp" placeholder="每行一道题的解析"></textarea></div>'+
+   '<div class="field"><label>举一反三（每行一条，格式：标题｜内容）</label><textarea id="fExt" placeholder="例：常见易混词｜制定与制订的区别…"></textarea></div>'+
+   '<div class="field"><label>关联考点（按住 Ctrl 可多选）</label><select id="fRel" multiple size="6">'+opts+'</select>'+
+   '<div class="hint">选中后默认关系说明为"相关考点"，可稍后在数据中细化。</div></div>'+
+   '</div>';
+  openModal("新增知识点", body, '<button class="btn" id="mCancel">取消</button><button class="btn primary" id="mSave">保存</button>');
+  $("mCancel").onclick=closeModal;
+  $("fType").onchange=function(){ $("leafFields").style.display = this.value==="l"?"block":"none"; };
+  $("mSave").onclick=function(){
+    var name=$("fName").value.trim();
+    if(!name){ alert("请填写名称"); return; }
+    var type=$("fType").value;
+    var id="custom_"+Date.now();
+    var node={id:id, t:type, name:name, parentId:parent, custom:true, freq:$("fFreq").value};
+    var desc=lines($("fDesc").value);
+    if(type==="l"){
+      node.d=desc.length?desc:["（暂无讲解）"];
+      node.k=lines($("fKey").value);
+      var stems=lines($("fStem").value), optsArr=lines($("fOpt").value), ansArr=lines($("fAns").value), expArr=lines($("fExp").value);
+      node.q=stems.map(function(s,i){
+        var o=optsArr[i]? optsArr[i].split("|").map(function(x){return x.trim();}) : null;
+        return {s:s, o:(o&&o.length===4?o:null), a:ansArr[i]||"（见解析）", e:expArr[i]||"（暂无解析）", lv:"自建"};
+      });
+      node.x=lines($("fExt").value).map(function(l){
+        var p=l.split("|"); return {t:(p[0]||"补充").trim(), c:(p.slice(1).join("|")||"").trim()};
+      });
+      var sel=Array.prototype.slice.call($("fRel").selectedOptions).map(function(o){return o.value;});
+      node.r=sel.map(function(s){ return [s,"相关考点（自建）"]; });
+    } else {
+      node.desc=desc.join(" ");
+      node.kids=[];
+    }
+    store.custom.push(node);
+    store.sel=id;
+    save(); closeModal(); renderAll();
+  };
+}
+function lines(v){ return (v||"").split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean); }
+
+/* ---------- 手动编辑（内置内容以"个人修订版"覆盖，可随时还原） ---------- */
+var KB0 = JSON.parse(JSON.stringify({exams:KB.exams, lib:KB.lib}));
+var EDIT_KEYS = ["name","freq","desc","examNote","d","k","q","x","r"];
+function clone(v){ return v===undefined ? v : JSON.parse(JSON.stringify(v)); }
+function indexTree(root, map){
+  (function dfs(n){ if(!n || map[n.id]) return; map[n.id]=n; (n.kids||[]).forEach(function(k){ dfs(k); }); })(root);
+}
+function liveNodeMap(){
+  var m={};
+  KB.exams.forEach(function(e){ indexTree(e,m); });
+  for(var k in KB.lib) indexTree(KB.lib[k], m);
+  store.custom.forEach(function(c){ m[c.id]=c; });
+  return m;
+}
+function origNodeMap(){
+  var m={};
+  KB0.exams.forEach(function(e){ indexTree(e,m); });
+  for(var k in KB0.lib) indexTree(KB0.lib[k], m);
+  return m;
+}
+/* 把 store.edits 里的修订写入节点对象。
+   先按原始数据还原本次会话中碰过的所有节点，再覆盖修订，保证可重复执行、可撤销 */
+var TOUCHED={};
+function applyEdits(){
+  var live=liveNodeMap(), orig=origNodeMap();
+  var ids={}, t, e;
+  for(t in TOUCHED) ids[t]=1;
+  for(e in store.edits) ids[e]=1;
+  for(var id in ids){
+    var n=live[id], o=orig[id], patch=store.edits[id];
+    if(!n) continue;
+    if(o){
+      EDIT_KEYS.forEach(function(key){ if(key in o) n[key]=clone(o[key]); else delete n[key]; });
+    }
+    TOUCHED[id]=1;
+    if(patch){ for(var key in patch){ n[key]=clone(patch[key]); } }
+  }
+}
+function nodeOptions(selfId, selectedId){
+  return allNodes(store.exam).filter(function(n){ return n.id!==selfId; }).map(function(n){
+    var depth=pathOf(n.id).length-1;
+    return '<option value="'+n.id+'"'+(n.id===selectedId?" selected":"")+'>'+esc("　".repeat(depth)+TYPE_NAME[n.t]+"｜"+(n.name||baseOf(n).name))+'</option>';
+  }).join("");
+}
+function stripOpt(t){ return String(t||"").replace(/^[A-D]\s*[.、．]\s*/,""); }
+
+function editNode(id){
+  var n=nodeById(id, store.exam); if(!n) return;
+  var leaf=isLeaf(n), b=baseOf(n);
+  var cur={
+    name: n.name || b.name || "",
+    freq: n.freq || b.freq || "中频",
+    desc: n.desc || (leaf ? "" : (b.desc||"")),
+    q: clone(n.q||[]), x: clone(n.x||[]), r: clone(n.r||[])
+  };
+  var qs=cur.q, xs=cur.x, rs=cur.r;
+  var body =
+   '<div class="hint" style="margin-bottom:12px">'+
+   (n.custom ? '这是你自建的节点，修改立即生效。'
+             : '这是内置内容。保存后会生成你的<b>个人修订版</b>（存在本机浏览器，可用"还原默认"撤销），不会破坏原始数据。')+
+   (leaf ? '' : '　当前节点为分支节点，可修改名称/考频/概述；其下级内容请点进具体节点编辑。')+'</div>'+
+   '<div class="frow">'+
+     '<div class="field"><label>名称 *</label><input id="fName" value="'+esc(cur.name)+'"></div>'+
+     '<div class="field"><label>考频</label><select id="fFreq">'+
+       ["高频","中频","低频"].map(function(f){ return '<option'+(f===cur.freq?" selected":"")+'>'+f+'</option>'; }).join("")+
+     '</select></div>'+
+   '</div>'+
+   '<div class="field"><label>概述（选填，显示在详情顶部与下级卡片上）</label><textarea id="fDesc">'+esc(cur.desc)+'</textarea></div>';
+  if(leaf){
+    body +=
+     '<div class="field"><label>考点讲解（每行一段）</label><textarea id="fD" style="min-height:130px">'+esc((n.d||[]).join("\n"))+'</textarea></div>'+
+     '<div class="field"><label>重难点（每行一条）</label><textarea id="fK" style="min-height:90px">'+esc((n.k||[]).join("\n"))+'</textarea></div>'+
+     '<div class="sec">例题与解析</div><div id="qList"></div>'+
+     '<button class="btn mini" id="qAdd">＋ 添加一道题</button>'+
+     '<div class="sec">举一反三</div><div id="xList"></div>'+
+     '<button class="btn mini" id="xAdd">＋ 添加一条举一反三</button>'+
+     '<div class="sec">关联考点</div><div id="rList"></div>'+
+     '<button class="btn mini" id="rAdd">＋ 添加一条关联</button>';
+  }
+  openModal("编辑 · "+cur.name, body,
+    '<button class="btn" id="mCancel">取消</button><button class="btn primary" id="mSave">保存修改</button>');
+  $("mCancel").onclick=closeModal;
+
+  function qBlock(q){
+    var o=(q.o||[]).map(stripOpt);
+    return '<div class="subcard"><h5><span>题目</span><button class="btn mini danger" data-del="1">删除此题</button></h5>'+
+      '<div class="field"><label>题干</label><textarea class="q-s" style="min-height:64px">'+esc(q.s||"")+'</textarea></div>'+
+      '<div class="field"><label>选项（留空表示主观题）</label>'+
+      [0,1,2,3].map(function(j){
+        return '<div class="optrow"><span>'+"ABCD".charAt(j)+'</span><input class="q-o" value="'+esc(o[j]||"")+'"></div>';
+      }).join("")+'</div>'+
+      '<div class="frow">'+
+        '<div class="field"><label>参考答案</label><input class="q-a" value="'+esc(q.a||"")+'"></div>'+
+        '<div class="field"><label>难度（选填）</label><input class="q-lv" value="'+esc(q.lv||"")+'" placeholder="基础 / 进阶"></div>'+
+      '</div>'+
+      '<div class="field" style="margin-bottom:0"><label>解析</label><textarea class="q-e">'+esc(q.e||"")+'</textarea></div></div>';
+  }
+  function xBlock(x){
+    return '<div class="subcard"><h5><span>举一反三</span><button class="btn mini danger" data-del="1">删除</button></h5>'+
+      '<div class="field"><label>标题</label><input class="x-t" value="'+esc(x.t||"")+'"></div>'+
+      '<div class="field" style="margin-bottom:0"><label>内容</label><textarea class="x-c">'+esc(x.c||"")+'</textarea></div></div>';
+  }
+  function rBlock(r){
+    return '<div class="relrow"><select class="r-id">'+nodeOptions(n.id, r[0])+'</select>'+
+      '<input class="r-txt" value="'+esc(r[1]||"")+'" placeholder="关系说明，如：常与…结合考查">'+
+      '<button class="btn mini danger" data-del="1">删除</button></div>';
+  }
+  function drawQ(){ $("qList").innerHTML = qs.length ? qs.map(qBlock).join("") : '<div class="hint" style="margin-bottom:8px">暂无题目</div>'; }
+  function drawX(){ $("xList").innerHTML = xs.length ? xs.map(xBlock).join("") : '<div class="hint" style="margin-bottom:8px">暂无举一反三</div>'; }
+  function drawR(){ $("rList").innerHTML = rs.length ? rs.map(rBlock).join("") : '<div class="hint" style="margin-bottom:8px">暂无关联考点</div>'; }
+  function syncQ(){
+    qs = Array.prototype.map.call($("qList").querySelectorAll(".subcard"), function(c){
+      var o = Array.prototype.map.call(c.querySelectorAll(".q-o"), function(i){ return i.value.trim(); });
+      var hasOpt = o.some(function(t){ return t; });
+      var lv = c.querySelector(".q-lv").value.trim();
+      var q = { s:c.querySelector(".q-s").value.trim(),
+                o: hasOpt ? o.map(function(t,j){ return "ABCD".charAt(j)+". "+t; }) : null,
+                a: c.querySelector(".q-a").value.trim() || "（见解析）",
+                e: c.querySelector(".q-e").value.trim() || "（暂无解析）" };
+      if(lv) q.lv=lv;
+      return q;
+    }).filter(function(q){ return q.s; });
+  }
+  function syncX(){
+    xs = Array.prototype.map.call($("xList").querySelectorAll(".subcard"), function(c){
+      return { t:c.querySelector(".x-t").value.trim(), c:c.querySelector(".x-c").value.trim() };
+    }).filter(function(x){ return x.t || x.c; });
+  }
+  function syncR(){
+    rs = Array.prototype.map.call($("rList").querySelectorAll(".relrow"), function(row){
+      return [row.querySelector(".r-id").value, row.querySelector(".r-txt").value.trim()||"相关考点"];
+    });
+  }
+  function delHandler(containerId, sync, draw, getArr){
+    $(containerId).addEventListener("click", function(e){
+      var btn=e.target.closest("[data-del]"); if(!btn) return;
+      sync();
+      var arr=getArr();
+      var idx=Array.prototype.indexOf.call($(containerId).children, btn.closest(".subcard,.relrow"));
+      if(idx>=0){ arr.splice(idx,1); draw(); }
+    });
+  }
+  if(leaf){
+    drawQ(); drawX(); drawR();
+    delHandler("qList", syncQ, drawQ, function(){ return qs; });
+    delHandler("xList", syncX, drawX, function(){ return xs; });
+    delHandler("rList", syncR, drawR, function(){ return rs; });
+    $("qAdd").onclick=function(){ syncQ(); qs.push({s:"",o:["A. ","B. ","C. ","D. "],a:"",e:"",lv:""}); drawQ(); };
+    $("xAdd").onclick=function(){ syncX(); xs.push({t:"",c:""}); drawX(); };
+    $("rAdd").onclick=function(){
+      syncR();
+      var first=allLeaves(store.exam).filter(function(l){ return l.id!==n.id; })[0];
+      rs.push([first?first.id:"", "相关考点"]); drawR();
+    };
+  }
+  $("mSave").onclick=function(){
+    var name=$("fName").value.trim();
+    if(!name){ alert("请填写名称"); return; }
+    var patch={ name:name, freq:$("fFreq").value, desc:$("fDesc").value.trim() };
+    if(leaf){
+      syncQ(); syncX(); syncR();
+      patch.d = lines($("fD").value); if(!patch.d.length) patch.d=["（暂无讲解）"];
+      patch.k = lines($("fK").value);
+      patch.q = qs; patch.x = xs; patch.r = rs;
+    }
+    store.edits[n.id]=patch;
+    applyEdits();
+    save(); closeModal(); renderAll();
+  };
+}
+/* 还原内置默认内容 */
+function resetNode(id){
+  if(!store.edits[id]) return;
+  if(!confirm("确定还原该节点的内置默认内容吗？你对它的修改将被清除（笔记、掌握度不受影响）。")) return;
+  delete store.edits[id];
+  applyEdits(); save(); renderAll();
+}
+/* 删除自建节点（连同其自建下级） */
+function deleteNode(id){
+  var n=nodeById(id, store.exam); if(!n || !n.custom) return;
+  var kill={};
+  (function mark(x){ kill[x.id]=true; customKids(x.id).forEach(mark); })(n);
+  if(!confirm("确定删除「"+(n.name||"")+"」"+(Object.keys(kill).length>1?"及其 "+ (Object.keys(kill).length-1) +" 个自建下级":"")+"？此操作不可撤销。")) return;
+  store.custom = store.custom.filter(function(c){ return !kill[c.id]; });
+  Object.keys(kill).forEach(function(k){
+    delete store.edits[k]; delete store.notes[k]; delete store.mastery[k];
+    delete store.collapsed[k]; delete store.mapState[k];
+  });
+  var p=pathOf(store.sel);
+  if(kill[store.sel] || !nodeById(store.sel, store.exam)) store.sel = n.parentId || store.exam;
+  if(kill[store.focus] || !nodeById(store.focus, store.exam)) store.focus = store.exam;
+  applyEdits(); save(); renderAll();
+}
+
+/* ---------- 导入导出 ---------- */
+function exportData(){
+  var data={_meta:"考公知识点工作台 · 用户数据", _time:new Date().toISOString(), store:store};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="考公工作台数据_"+new Date().toISOString().slice(0,10)+".json";
+  a.click();
+}
+function importData(file){
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var o=JSON.parse(r.result);
+      var s=o.store||o;
+      for(var k in s) store[k]=s[k];
+      save(); renderAll(); alert("导入成功");
+    }catch(e){ alert("导入失败："+e.message); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- 事件绑定 ---------- */
+function bind(){
+  $("examTabs").addEventListener("click", function(e){
+    var b=e.target.closest("[data-exam]"); if(!b) return;
+    store.exam=b.dataset.exam; store.focus=store.exam; store.sel=store.exam;
+    save(); renderAll();
+  });
+  $("tree").addEventListener("click", function(e){
+    var ed=e.target.closest("[data-edit]"); if(ed){ editNode(ed.dataset.edit); return; }
+    var tw=e.target.closest("[data-tw]");
+    if(tw){ store.collapsed[tw.dataset.tw]=!store.collapsed[tw.dataset.tw]; save(); renderTree(); renderMap(); return; }
+    var g=e.target.closest("[data-goto]"); if(g){ go(g.dataset.goto); return; }
+    var line=e.target.closest(".tline"); if(line){ go(line.dataset.id); }
+  });
+  $("search").addEventListener("input", function(){ doSearch(this.value); });
+  $("crumb").addEventListener("click", function(e){
+    var a=e.target.closest("[data-id]"); if(a) go(a.dataset.id);
+  });
+  $("mapg").addEventListener("click", function(e){
+    var tw=e.target.closest("[data-tw]");
+    if(tw){
+      var id=tw.dataset.tw, n=nodeById(id, store.exam), depth=pathOf(id).length-pathOf(store.focus).length;
+      store.mapState[id] = mapCollapsed(n, depth) ? true : false;
+      save(); renderMap(); return;
+    }
+    var m=e.target.closest(".mnode"); if(m) go(m.dataset.id);
+  });
+  $("mapg").addEventListener("dblclick", function(e){
+    var m=e.target.closest(".mnode"); if(m) editNode(m.dataset.id);
+  });
+  $("detail").addEventListener("click", function(e){
+    var act=e.target.closest("[data-act]");
+    if(act){
+      var a=act.dataset.act;
+      if(a==="edit") editNode(store.sel);
+      else if(a==="add") addNode(act.dataset.target||store.sel);
+      else if(a==="del") deleteNode(store.sel);
+      else if(a==="reset") resetNode(store.sel);
+      return;
+    }
+    var g=e.target.closest("[data-goto]"); if(g){ closeModal(); go(g.dataset.goto); return; }
+    var mb=e.target.closest("[data-m]"); if(mb){ store.mastery[store.sel]=mb.dataset.m; save(); renderTree(); renderProgress(); renderMap(); renderDetail(true); return; }
+    var opt=e.target.closest("[data-opt]");
+    if(opt){
+      var k=opt.dataset.q, cur=store.answers[k]||{};
+      store.answers[k]={choice:opt.dataset.opt, reveal:cur.reveal||false};
+      save(); refreshQ(k); return;
+    }
+    var rv=e.target.closest("[data-reveal]");
+    if(rv){ var k2=rv.dataset.reveal, c2=store.answers[k2]||{}; store.answers[k2]={choice:c2.choice||null, reveal:!c2.reveal}; save(); refreshQ(k2); return; }
+    var wr=e.target.closest("[data-wrong]");
+    if(wr){ var k3=wr.dataset.wrong; store.wrong[k3]=!store.wrong[k3]; save(); refreshQ(k3); return; }
+
+  });
+  $("modalRoot").addEventListener("click", function(e){
+    if(e.target.classList.contains("modal-mask")) { closeModal(); return; }
+    var opt=e.target.closest("[data-opt]");
+    if(opt){ var k=opt.dataset.q, cur=store.answers[k]||{}; store.answers[k]={choice:opt.dataset.opt, reveal:cur.reveal||false}; save(); refreshQ(k); return; }
+    var rv=e.target.closest("[data-reveal]");
+    if(rv){ var k2=rv.dataset.reveal, c2=store.answers[k2]||{}; store.answers[k2]={choice:c2.choice||null, reveal:!c2.reveal}; save(); refreshQ(k2); return; }
+    var wr=e.target.closest("[data-wrong]");
+    if(wr){ var k3=wr.dataset.wrong; store.wrong[k3]=!store.wrong[k3]; save(); refreshQ(k3); return; }
+    var g=e.target.closest("[data-goto]");
+    if(g){ closeModal(); go(g.dataset.goto); }
+  });
+  $("btnQuiz").onclick=newQuiz;
+  $("btnWrong").onclick=wrongBook;
+  $("btnAdd").onclick=function(){ addNode(); };
+  $("btnExport").onclick=exportData;
+  $("btnImport").onclick=function(){ $("fileInput").click(); };
+  $("fileInput").onchange=function(){ if(this.files[0]) importData(this.files[0]); this.value=""; };
+  $("btnPrint").onclick=function(){ window.print(); };
+  $("btnUp").onclick=function(){
+    var p=pathOf(store.focus);
+    if(p.length>1){ store.focus=p[p.length-2].id; store.sel=store.focus; save(); renderAll(); }
+  };
+  $("btnExpand").onclick=function(){ store.collapsed={}; store.mapState={}; store.mapExpandAll=true; save(); renderAll(); };
+  $("btnCollapse").onclick=function(){
+    allNodes(store.exam).forEach(function(n){ if(!isLeaf(n) && n.id!==store.focus) store.collapsed[n.id]=true; });
+    store.mapState={}; store.mapExpandAll=false;
+    save(); renderAll();
+  };
+  $("btnFit").onclick=fitMap;
+  $("btnZoomIn").onclick=function(){ view.k=Math.min(2.2, view.k*1.15); applyView(); };
+  $("btnZoomOut").onclick=function(){ view.k=Math.max(0.2, view.k/1.15); applyView(); };
+  // 拖拽与缩放
+  var svg=$("map"), drag=null;
+  svg.addEventListener("mousedown", function(e){ drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y}; svg.classList.add("drag"); });
+  window.addEventListener("mousemove", function(e){ if(!drag) return; view.x=drag.vx+(e.clientX-drag.x); view.y=drag.vy+(e.clientY-drag.y); applyView(); });
+  window.addEventListener("mouseup", function(){ drag=null; svg.classList.remove("drag"); });
+  svg.addEventListener("wheel", function(e){
+    e.preventDefault();
+    var f=e.deltaY<0?1.1:1/1.1, k=Math.max(0.2, Math.min(2.2, view.k*f));
+    var r=svg.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+    view.x = mx - (mx-view.x)*(k/view.k);
+    view.y = my - (my-view.y)*(k/view.k);
+    view.k=k; applyView();
+  }, {passive:false});
+  window.addEventListener("resize", fitMap);
+  window.addEventListener("keydown", function(e){ if(e.key==="Escape") closeModal(); });
+}
+function refreshQ(key){
+  if(modalRerender) modalRerender();
+  else renderDetail(true);
+}
+
+/* ---------- 启动 ---------- */
+load();
+if(!store.edits) store.edits={};
+applyEdits();
+if(!store.exam || !examNode(store.exam)) store.exam="guokao";
+if(!nodeById(store.focus, store.exam)) store.focus=store.exam;
+if(!nodeById(store.sel, store.exam)) store.sel=store.focus;
+bind();
+renderAll();
+})();
+</script>
+</body>
+</html>

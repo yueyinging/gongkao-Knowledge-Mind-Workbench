@@ -1,0 +1,9 @@
+# 依赖与系统文件
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# 自测/截图临时产物（正式构建产物 dist/考公知识点梳理工作台.html 需要提交）
+dist/_*.html
+dist/*.png
