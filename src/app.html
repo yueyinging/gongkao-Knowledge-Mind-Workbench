@@ -32,6 +32,14 @@ button{font-family:inherit;cursor:pointer}
 .sync-badge.warn i{background:var(--warn)}
 .sync-badge.err{color:var(--danger);border-color:#f3c4c4;background:var(--danger-soft)}
 .sync-badge.err i{background:var(--danger)}
+/* 首次保存提示条 */
+#hintBar{display:none;align-items:center;gap:10px;margin:10px 12px 0;padding:9px 14px;border:1px solid #bfd3f2;border-left:3px solid var(--brand);background:#f2f7ff;border-radius:8px;font-size:13px;color:var(--sub);line-height:1.5}
+#hintBar.show{display:flex}
+#hintBar b{color:var(--ink)}
+#hintBar .hb-btns{margin-left:auto;display:flex;gap:8px;flex:none}
+#hintBar .hb-x{border:none;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:2px 4px}
+#hintBar .hb-x:hover{color:var(--ink)}
+@media (max-width:980px){#hintBar{flex-wrap:wrap}#hintBar .hb-btns{margin-left:0}}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f2733;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:80;box-shadow:0 6px 20px rgba(15,23,42,.25);max-width:80vw}
 .dcard{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#fafbfd}
 .dcard h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
@@ -45,6 +53,7 @@ button{font-family:inherit;cursor:pointer}
 .progress .bar{width:120px;height:8px;border-radius:99px;background:#e9edf3;overflow:hidden}
 .progress .bar i{display:block;height:100%;background:var(--ok)}
 #main{display:grid;grid-template-columns:var(--lw,270px) 12px minmax(0,1fr) 12px var(--rw,430px);gap:0;padding:12px;height:calc(100vh - 58px)}
+#hintBar.show ~ #main{height:calc(100vh - 58px - 52px)}
 .col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0}
 .splitter{cursor:col-resize;position:relative;touch-action:none;user-select:none}
 .splitter:after{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--line);transition:background .15s}
@@ -178,6 +187,14 @@ mark{background:#fff3bf;padding:0 2px;border-radius:2px}
 </style>
 </head>
 <body>
+<div id="hintBar">
+  <span id="hbText"></span>
+  <span class="hb-btns">
+    <button class="btn primary" id="hbBind">绑定本地文件</button>
+    <button class="btn" id="hbLater">暂不绑定</button>
+    <button class="hb-x" id="hbClose" title="关闭">×</button>
+  </span>
+</div>
 <header id="top">
   <h1>考公知识点<span>梳理工作台</span></h1>
   <div class="exam-tabs" id="examTabs"></div>
@@ -249,7 +266,7 @@ var LS_KEY = "kaogong_workbench_v1";
 var LS_BK = LS_KEY + "_backups", LS_META = LS_KEY + "_meta", BK_MAX = 5;
 var FILE_DB = "kaogong_fs_db", FILE_STORE = "handles", FILE_KEY = "datafile";
 /* 本地文件同步状态：none 未绑定 / ok 已同步 / writing 写入中 / needperm 需重新授权 / unsup 浏览器不支持 / error 失败 / lserr 浏览器存储异常 */
-var FS = { handle:null, name:"", state:"none", msg:"", timer:null, dirty:false, mute:false, lastWrite:0, lastBackup:0 };
+var FS = { handle:null, name:"", state:"none", msg:"", timer:null, dirty:false, mute:false, lastWrite:0, lastBackup:0, lastSaved:0 };
 var store = { exam:"guokao", focus:"guokao", sel:"guokao", mastery:{}, notes:{}, wrong:{}, custom:[], edits:{}, collapsed:{}, mapState:{}, mapExpandAll:false, answers:{}, ui:{left:270,right:430,wide:false} };
 
 /* ---------- 基础工具 ---------- */
@@ -271,9 +288,12 @@ function applyStore(s){
 }
 function save(){
   store._t=Date.now();
-  try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify(store));
+    FS.lastSaved=store._t;
+  }
   catch(e){ setFs("lserr", "浏览器存储已满或被禁用："+((e&&e.message)||e)); }
-  if(!FS.mute) scheduleSync();
+  if(!FS.mute){ scheduleSync(); updateBadge(); maybeShowBindHint(); }
   maybeBackup();
 }
 function load(){ try{ var s=localStorage.getItem(LS_KEY); if(s) applyStore(JSON.parse(s)); }catch(e){} }
@@ -1023,12 +1043,45 @@ function updateBadge(){
   else if(FS.state==="error"){ cls="err"; txt="同步失败"; tip="写入本地文件失败："+(FS.msg||"未知错误")+"。点击查看处理方式"; }
   else if(FS.state==="lserr"){ cls="err"; txt="存储异常"; tip=FS.msg||"浏览器存储不可用"; }
   else {
+    var hm=FS.lastSaved? new Date(FS.lastSaved).toLocaleTimeString("zh-CN",{hour12:false}) : "";
+    txt=hm? ("已保存 "+hm) : "仅存浏览器";
     var m=metaGet();
-    if(!m.lastExport || Date.now()-m.lastExport > 3*24*3600*1000){ cls="warn"; txt="未备份到文件"; tip="超过 3 天没有导出备份。点击可绑定本地文件或立即导出"; }
+    if(!m.lastExport || Date.now()-m.lastExport > 3*24*3600*1000){
+      cls="warn";
+      if(hm) txt="已保存 "+hm;
+      tip="已自动保存到本浏览器（"+fmtTime(FS.lastSaved||store._t)+"），并自动保留最近 5 份快照。\n已超过 3 天没有备份到本地文件，建议点此绑定本地文件或导出一次。";
+    } else {
+      tip="已自动保存到本浏览器（"+fmtTime(FS.lastSaved||store._t)+"），并自动保留最近 5 份快照；清理浏览器数据仍可能丢失，建议绑定本地文件。";
+    }
   }
   b.className="sync-badge"+(cls?" "+cls:"");
   $("syncText").textContent=txt;
   b.title=tip;
+}
+
+/* ---------- 首次保存提示：建议绑定本地文件 ---------- */
+function maybeShowBindHint(){
+  var bar=$("hintBar"); if(!bar || bar.classList.contains("show")) return;
+  if(FS.state!=="none") return;                    // 已绑定 / 需授权 / 不支持，交给徽标提示
+  if(metaGet().bindHintOff) return;                // 用户已选择"暂不绑定"
+  var c=counts();
+  if(!(c.notes||c.wrong||c.custom||c.edits||c.answers)) return;   // 还没有任何用户数据时不打扰
+  $("hbText").innerHTML='已自动保存到本浏览器。想让数据更稳妥？绑定一个本地文件后，每次改动都会<b>自动写入该文件</b>。';
+  bar.classList.add("show");
+}
+function hideBindHint(){ var b=$("hintBar"); if(b) b.classList.remove("show"); }
+
+/* ---------- 多标签页：一个页面改动，其它页面同步 ---------- */
+function onOtherTabChange(e){
+  if(!e || e.key!==LS_KEY || !e.newValue) return;
+  var o; try{ o=JSON.parse(e.newValue); }catch(err){ return; }
+  if(!o || typeof o!=="object") return;
+  if((o._t||0) <= (store._t||0)) return;           // 不比当前新，忽略（避免自己的写入回灌）
+  applyStore(o);
+  normalizeAfterLoad();
+  applyWidths(); renderTree(); renderProgress(); renderMap(); renderDetail();
+  updateBadge();
+  toast("已同步其它标签页的修改", 1600);
 }
 
 /* IndexedDB：保存本地文件句柄，实现"绑定一次，长期自动同步" */
@@ -1246,7 +1299,8 @@ function dataModal(){
   else if(FS.state==="error") stLine='<b style="color:var(--danger)">写入失败</b>：'+esc(FS.msg||"未知错误")+'。可点「立即同步」重试，或解除后重新绑定';
   else if(FS.state==="lserr") stLine='<b style="color:var(--danger)">浏览器存储异常</b>：'+esc(FS.msg);
   else if(FS.state==="unsup") stLine='当前浏览器不支持文件自动同步（Chrome / Edge 86+ 支持），请用下方「导出」手动备份';
-  else stLine='尚未绑定本地文件 —— 数据只存在本浏览器里，<b>清理浏览器数据 / 换浏览器会丢失</b>';
+  else stLine='尚未绑定本地文件 —— 数据存在本浏览器里（并自动保留最近 5 份快照），<b>清理浏览器数据 / 换浏览器仍可能丢失</b>';
+  stLine += '<br><span style="color:var(--muted)">最近保存：'+((FS.lastSaved||store._t)? fmtTime(FS.lastSaved||store._t):"—")+'（每次改动即时写入）</span>';
 
   var html='<div class="dstat">'+
     '<div><b>'+c.wrong+'</b>错题本</div>'+
@@ -1426,6 +1480,10 @@ function bind(){
   $("btnAdd").onclick=function(){ addNode(); };
   $("btnData").onclick=dataModal;
   $("syncBadge").onclick=dataModal;
+  // 首次保存提示条
+  $("hbBind").onclick=function(){ hideBindHint(); bindNewFile(); };
+  $("hbLater").onclick=function(){ metaSet("bindHintOff", true); hideBindHint(); toast("已隐藏提示，可随时点顶部保存状态进行绑定"); };
+  $("hbClose").onclick=function(){ metaSet("bindHintOff", true); hideBindHint(); };
   initSplitter($("spLeft"), "left");
   initSplitter($("spRight"), "right");
   $("btnWide").onclick=function(){
@@ -1470,6 +1528,7 @@ function bind(){
   document.addEventListener("visibilitychange", function(){ if(document.hidden) flushNow(); });
   window.addEventListener("pagehide", flushNow);
   window.addEventListener("beforeunload", flushNow);
+  window.addEventListener("storage", onOtherTabChange);
 }
 /* 跨考试跳转：目标不在当前考试时自动切到它所属的考试 */
 function jumpTo(id){
@@ -1497,6 +1556,7 @@ function refreshQ(key){
 /* ---------- 启动 ---------- */
 load();
 normalizeAfterLoad();
+FS.lastSaved=store._t||0;
 bind();
 applyWidths();
 renderAll();

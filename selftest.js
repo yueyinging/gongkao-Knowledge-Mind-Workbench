@@ -163,6 +163,18 @@ setTimeout(function(){
     ok('错题/笔记/自建/修订均已落盘',
       raw.indexOf('"wrong":{')>=0 && raw.indexOf('"notes":{')>=0 && raw.indexOf('"custom":[')>=0 && raw.indexOf('"edits":{')>=0);
     ok('快照已落盘', (localStorage.getItem('kaogong_workbench_v1_backups')||'').length>10);
+    ok('顶栏显示已保存时间', /已保存|已同步/.test(q('#syncText').textContent), q('#syncText').textContent);
+    ok('首次保存提示条出现', q('#hintBar').classList.contains('show'));
+    q('#hbLater').click();
+    ok('提示条可关闭且不再打扰',
+      !q('#hintBar').classList.contains('show') &&
+      !!JSON.parse(localStorage.getItem('kaogong_workbench_v1_meta')||'{}').bindHintOff);
+    ok('数据弹窗显示最近保存时间', (function(){
+      q('#btnData').click();
+      var has=/最近保存/.test(q('.modal').textContent);
+      q('#mClose2').click();
+      return has;
+    })());
 
     // 面板宽度可调
     ok('分隔条存在', !!q('#spLeft') && !!q('#spRight'));
