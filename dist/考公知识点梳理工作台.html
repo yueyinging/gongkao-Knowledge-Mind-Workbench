@@ -15,15 +15,32 @@
 html,body{height:100%;margin:0}
 body{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.65}
 button{font-family:inherit;cursor:pointer}
-#top{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+#top{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
 #top h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.5px;white-space:nowrap}
 #top h1 span{color:var(--brand)}
 .exam-tabs{display:flex;gap:6px;flex-wrap:wrap}
 .exam-tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;color:var(--sub)}
 .exam-tab.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
 .spacer{flex:1}
-.top-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;color:var(--sub)}
+.top-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font-size:13px;color:var(--sub);white-space:nowrap}
 .top-btn:hover{border-color:var(--brand);color:var(--brand)}
+.sync-badge{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync-badge i{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.sync-badge.ok{color:var(--ok);border-color:#b7e2c4;background:var(--ok-soft)}
+.sync-badge.ok i{background:var(--ok)}
+.sync-badge.warn{color:var(--warn);border-color:#f3d19b;background:var(--warn-soft)}
+.sync-badge.warn i{background:var(--warn)}
+.sync-badge.err{color:var(--danger);border-color:#f3c4c4;background:var(--danger-soft)}
+.sync-badge.err i{background:var(--danger)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f2733;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:80;box-shadow:0 6px 20px rgba(15,23,42,.25);max-width:80vw}
+.dcard{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#fafbfd}
+.dcard h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
+.dstat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.dstat div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font-size:12px;color:var(--sub)}
+.dstat b{display:block;font-size:18px;color:var(--text);line-height:1.3}
+.drow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bkrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:6px;background:#fff;font-size:12px}
+.bkrow .bk-info{flex:1;color:var(--sub)}
 .progress{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
 .progress .bar{width:120px;height:8px;border-radius:99px;background:#e9edf3;overflow:hidden}
 .progress .bar i{display:block;height:100%;background:var(--ok)}
@@ -161,6 +178,8 @@ mark{background:#fff3bf;padding:0 2px;border-radius:2px}
   <button class="top-btn" id="btnQuiz">随机抽查</button>
   <button class="top-btn" id="btnWrong">错题本</button>
   <button class="top-btn" id="btnAdd">新增知识点</button>
+  <button class="sync-badge" id="syncBadge" title="本地数据保存状态，点击管理"><i></i><span id="syncText">仅存浏览器</span></button>
+  <button class="top-btn" id="btnData">数据</button>
   <button class="top-btn" id="btnExport">导出</button>
   <button class="top-btn" id="btnImport">导入</button>
   <button class="top-btn" id="btnPrint">打印当前</button>
@@ -204,6 +223,7 @@ mark{background:#fff3bf;padding:0 2px;border-radius:2px}
 </div>
 
 <div id="modalRoot"></div>
+<div id="toastRoot"></div>
 <input type="file" id="fileInput" accept=".json" style="display:none">
 
 <script>
@@ -3105,13 +3125,37 @@ KB.exams = [
 (function(){
 "use strict";
 var LS_KEY = "kaogong_workbench_v1";
+var LS_BK = LS_KEY + "_backups", LS_META = LS_KEY + "_meta", BK_MAX = 5;
+var FILE_DB = "kaogong_fs_db", FILE_STORE = "handles", FILE_KEY = "datafile";
+/* 本地文件同步状态：none 未绑定 / ok 已同步 / writing 写入中 / needperm 需重新授权 / unsup 浏览器不支持 / error 失败 / lserr 浏览器存储异常 */
+var FS = { handle:null, name:"", state:"none", msg:"", timer:null, dirty:false, mute:false, lastWrite:0, lastBackup:0 };
 var store = { exam:"guokao", focus:"guokao", sel:"guokao", mastery:{}, notes:{}, wrong:{}, custom:[], edits:{}, collapsed:{}, mapState:{}, mapExpandAll:false, answers:{} };
 
 /* ---------- 基础工具 ---------- */
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
-function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){} }
-function load(){ try{ var s=localStorage.getItem(LS_KEY); if(s){ var o=JSON.parse(s); for(var k in o) store[k]=o[k]; } }catch(e){} }
+/* 只接受白名单字段，避免坏数据冲掉结构 */
+var STORE_TYPES={exam:"string",focus:"string",sel:"string",mastery:"object",notes:"object",wrong:"object",custom:"array",edits:"object",collapsed:"object",mapState:"object",mapExpandAll:"boolean",answers:"object"};
+function applyStore(s){
+  if(!s || typeof s!=="object" || Array.isArray(s)) throw new Error("数据格式不正确（缺少 store 字段）");
+  for(var k in STORE_TYPES){
+    if(!(k in s)) continue;
+    var v=s[k], t=STORE_TYPES[k];
+    if(t==="array"){ if(!Array.isArray(v)) continue; }
+    else if(typeof v!==t) continue;
+    store[k]=v;
+  }
+  if(typeof s._t==="number") store._t=s._t;
+  return true;
+}
+function save(){
+  store._t=Date.now();
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }
+  catch(e){ setFs("lserr", "浏览器存储已满或被禁用："+((e&&e.message)||e)); }
+  if(!FS.mute) scheduleSync();
+  maybeBackup();
+}
+function load(){ try{ var s=localStorage.getItem(LS_KEY); if(s) applyStore(JSON.parse(s)); }catch(e){} }
 var TYPE_NAME={e:"考试",s:"科目",m:"模块",p:"考点",d:"细分考点",l:"末端知识点"};
 var TYPE_COLOR={e:"#4f46e5",s:"#0891b2",m:"#059669",p:"#d97706",d:"#db2777",l:"#2563eb"};
 
@@ -3171,6 +3215,8 @@ function renderProgress(){
     '<span>已掌握 <b style="color:var(--ok)">'+done+'</b>/'+s.total+'</span>'+
     '<span class="bar"><i style="width:'+pct+'%"></i></span>'+
     '<span>学习中 '+s.m.learning+'</span>';
+  var wk=wrongKeys().length;
+  $("btnWrong").textContent = wk? "错题本("+wk+")" : "错题本";
 }
 
 /* ---------- 左侧树 ---------- */
@@ -3540,12 +3586,24 @@ function quiz(){
   $("mNext").onclick=newQuiz;
 }
 /* 错题本 */
+function examOfNode(id){
+  for(var i=0;i<KB.exams.length;i++){ if(nodeById(id, KB.exams[i].id)) return KB.exams[i].id; }
+  return store.exam;
+}
+function wrongKeys(){
+  var live=liveNodeMap();
+  return Object.keys(store.wrong).filter(function(k){
+    if(!store.wrong[k]) return false;
+    var p=k.split("#"), n=live[p[0]];
+    return !!(n && n.q && n.q[parseInt(p[1],10)]);
+  });
+}
 function wrongBook(){
-  var keys=Object.keys(store.wrong).filter(function(k){return store.wrong[k];});
+  var keys=wrongKeys();
   if(!keys.length){ openModal("错题本", '<div class="empty">错题本为空。在题目卡片中点击"加入错题本"即可收录。</div>'); return; }
-  var html="";
+  var live=liveNodeMap(), html="";
   keys.forEach(function(k){
-    var parts=k.split("#"), n=nodeById(parts[0], store.exam);
+    var parts=k.split("#"), n=live[parts[0]];
     if(!n || !n.q) return;
     var idx=parseInt(parts[1],10), q=n.q[idx];
     if(!q) return;
@@ -3802,6 +3860,8 @@ function deleteNode(id){
   Object.keys(kill).forEach(function(k){
     delete store.edits[k]; delete store.notes[k]; delete store.mastery[k];
     delete store.collapsed[k]; delete store.mapState[k];
+    Object.keys(store.wrong).forEach(function(wk){ if(wk.split("#")[0]===k) delete store.wrong[wk]; });
+    Object.keys(store.answers).forEach(function(ak){ if(ak.split("#")[0]===k) delete store.answers[ak]; });
   });
   var p=pathOf(store.sel);
   if(kill[store.sel] || !nodeById(store.sel, store.exam)) store.sel = n.parentId || store.exam;
@@ -3809,27 +3869,316 @@ function deleteNode(id){
   applyEdits(); save(); renderAll();
 }
 
+/* ---------- 本地持久化：localStorage + 本地文件自动同步 + 浏览器内快照 ---------- */
+function toast(msg, ms){
+  var el=document.createElement("div"); el.className="toast"; el.textContent=msg;
+  $("toastRoot").appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, ms||2600);
+}
+function fmtTime(ts){ if(!ts) return "—"; var d=new Date(ts); return d.toLocaleDateString("zh-CN")+" "+d.toLocaleTimeString("zh-CN",{hour12:false}); }
+function counts(){
+  function n(o){ var c=0; for(var k in o){ if(o[k]) c++; } return c; }
+  var mastered=0, learning=0;
+  for(var id in store.mastery){ if(store.mastery[id]==="mastered") mastered++; else if(store.mastery[id]==="learning") learning++; }
+  return {notes:n(store.notes), wrong:n(store.wrong), custom:store.custom.length,
+          edits:Object.keys(store.edits).length, answers:n(store.answers), mastered:mastered, learning:learning};
+}
+function packData(){
+  return {_meta:"考公知识点工作台 · 用户数据", _version:2, _time:new Date().toISOString(), counts:counts(), store:store};
+}
+function metaGet(){ try{ return JSON.parse(localStorage.getItem(LS_META)||"{}")||{}; }catch(e){ return {}; } }
+function metaSet(k,v){ var m=metaGet(); m[k]=v; try{ localStorage.setItem(LS_META, JSON.stringify(m)); }catch(e){} }
+
+/* 顶部保存状态徽标 */
+function setFs(state, msg){ FS.state=state; FS.msg=msg||""; updateBadge(); }
+function updateBadge(){
+  var b=$("syncBadge"); if(!b) return;
+  var cls="", txt="仅存浏览器", tip="数据保存在本浏览器里，清理浏览器数据会丢失。点击可绑定本地文件自动同步";
+  if(FS.state==="ok"){ cls="ok"; txt="已同步 · "+(FS.name||"本地文件"); tip="最近写入："+fmtTime(FS.lastWrite); }
+  else if(FS.state==="writing"){ txt="保存中…"; tip="正在写入本地文件"; }
+  else if(FS.state==="needperm"){ cls="warn"; txt="需恢复同步"; tip="点击重新授权，让工作台继续写入本地文件（数据仍在浏览器里，未丢失）"; }
+  else if(FS.state==="error"){ cls="err"; txt="同步失败"; tip="写入本地文件失败："+(FS.msg||"未知错误")+"。点击查看处理方式"; }
+  else if(FS.state==="lserr"){ cls="err"; txt="存储异常"; tip=FS.msg||"浏览器存储不可用"; }
+  else {
+    var m=metaGet();
+    if(!m.lastExport || Date.now()-m.lastExport > 3*24*3600*1000){ cls="warn"; txt="未备份到文件"; tip="超过 3 天没有导出备份。点击可绑定本地文件或立即导出"; }
+  }
+  b.className="sync-badge"+(cls?" "+cls:"");
+  $("syncText").textContent=txt;
+  b.title=tip;
+}
+
+/* IndexedDB：保存本地文件句柄，实现"绑定一次，长期自动同步" */
+function idb(){
+  return new Promise(function(res, rej){
+    var r=indexedDB.open(FILE_DB, 1);
+    r.onupgradeneeded=function(){ if(!r.result.objectStoreNames.contains(FILE_STORE)) r.result.createObjectStore(FILE_STORE); };
+    r.onsuccess=function(){ res(r.result); };
+    r.onerror=function(){ rej(r.error||new Error("IndexedDB 不可用")); };
+  });
+}
+function idbOp(mode, fn){
+  return idb().then(function(db){
+    return new Promise(function(res, rej){
+      var t=db.transaction(FILE_STORE, mode), req=fn(t.objectStore(FILE_STORE));
+      t.oncomplete=function(){ res(req ? req.result : true); };
+      t.onerror=function(){ rej(t.error); };
+      t.onabort=function(){ rej(t.error||new Error("事务中止")); };
+    });
+  });
+}
+function idbSet(k,v){ return idbOp("readwrite", function(s){ return s.put(v,k); }); }
+function idbGet(k){ return idbOp("readonly", function(s){ return s.get(k); }).then(function(v){ return v||null; }); }
+function idbDel(k){ return idbOp("readwrite", function(s){ return s.delete(k); }); }
+
+/* 写入本地文件（防抖 500ms；关闭页面前也会强制刷写） */
+function scheduleSync(){
+  FS.dirty=true;
+  if(!FS.handle) return;
+  clearTimeout(FS.timer);
+  FS.timer=setTimeout(flushFile, 500);
+}
+function flushFile(){
+  if(!FS.handle) return Promise.resolve(false);
+  clearTimeout(FS.timer);
+  var h=FS.handle;
+  setFs("writing");
+  return Promise.resolve()
+    .then(function(){ return h.queryPermission ? h.queryPermission({mode:"readwrite"}) : "granted"; })
+    .then(function(p){
+      if(p!=="granted"){ FS.dirty=true; setFs("needperm"); return false; }
+      return h.createWritable().then(function(w){
+        return Promise.resolve(w.write(JSON.stringify(packData(), null, 2))).then(function(){ return w.close(); });
+      }).then(function(){
+        FS.dirty=false; FS.lastWrite=Date.now(); metaSet("lastWrite", FS.lastWrite);
+        setFs("ok"); return true;
+      });
+    })
+    .catch(function(e){
+      FS.dirty=true;
+      setFs("error", (e&&e.message)||String(e));
+      return false;
+    });
+}
+function readFileData(){
+  return FS.handle.getFile().then(function(f){ return f.text(); }).then(function(txt){
+    var o=JSON.parse(txt), s=(o && o.store) ? o.store : o;
+    var t=(o && o.store && typeof o.store._t==="number") ? o.store._t : (o && o._time ? Date.parse(o._time) : 0);
+    return {store:s, t:t||0};
+  });
+}
+/* 以"时间较新者为准"：文件比浏览器新就读文件，否则把浏览器数据写进文件 */
+function reconcile(){
+  if(!FS.handle) return Promise.resolve("none");
+  return readFileData().then(function(d){
+    if(d.t && d.t > (store._t||0)){
+      applyStore(d.store);
+      normalizeAfterLoad();
+      FS.mute=true; save(); FS.mute=false;
+      FS.dirty=false; FS.lastWrite=Date.now(); setFs("ok");
+      renderAll();
+      toast("已从本地文件恢复最新数据");
+      return "pulled";
+    }
+    return flushFile().then(function(ok){ return ok?"pushed":"blocked"; });
+  }).catch(function(e){
+    setFs("error", (e&&e.message)||String(e));
+    return "error";
+  });
+}
+function bindNewFile(){
+  if(!window.showSaveFilePicker){ toast("当前浏览器不支持自动同步，请用『导出』手动备份"); return; }
+  window.showSaveFilePicker({suggestedName:"考公工作台数据.json",
+      types:[{description:"工作台数据文件", accept:{"application/json":[".json"]}}]})
+    .then(function(h){ FS.handle=h; FS.name=h.name||"数据文件"; return idbSet(FILE_KEY, h); })
+    .then(function(){ return flushFile(); })
+    .then(function(ok){
+      if(ok){ metaSet("lastExport", Date.now()); toast("已绑定本地文件，之后每次改动都会自动写入"); }
+      refreshDataModal();
+    })
+    .catch(function(e){
+      if(e && e.name==="AbortError"){ refreshDataModal(); return; }
+      FS.handle=null; setFs("error", (e&&e.message)||String(e)); refreshDataModal();
+    });
+}
+function bindOpenFile(){
+  if(!window.showOpenFilePicker){ toast("当前浏览器不支持自动同步，请用『导入』手动载入"); return; }
+  window.showOpenFilePicker({multiple:false,
+      types:[{description:"工作台数据文件", accept:{"application/json":[".json"]}}]})
+    .then(function(arr){
+      var h=arr[0];
+      FS.handle=h; FS.name=h.name||"数据文件";
+      return readFileData().then(function(d){
+        applyStore(d.store);
+        normalizeAfterLoad();
+        FS.mute=true; save(); FS.mute=false;
+        FS.dirty=false; FS.lastWrite=Date.now();
+        return idbSet(FILE_KEY, h);
+      });
+    })
+    .then(function(){ renderAll(); setFs("ok"); metaSet("lastExport", Date.now()); toast("已从文件恢复并绑定："+FS.name); refreshDataModal(); })
+    .catch(function(e){
+      if(e && e.name==="AbortError"){ refreshDataModal(); return; }
+      FS.handle=null; setFs("error", (e&&e.message)||String(e)); refreshDataModal();
+    });
+}
+function resumeSync(){
+  if(!FS.handle){ toast("尚未绑定本地文件"); return; }
+  Promise.resolve(FS.handle.requestPermission({mode:"readwrite"}))
+    .then(function(p){ if(p!=="granted"){ setFs("needperm"); return; } return reconcile(); })
+    .then(function(){ refreshDataModal(); })
+    .catch(function(e){ setFs("error", (e&&e.message)||String(e)); refreshDataModal(); });
+}
+function unbindFile(){
+  if(!confirm("解除绑定后，数据只保存在浏览器里（已写入文件的内容不会被删除）。确定解除？")) return;
+  idbDel(FILE_KEY).then(function(){ FS.handle=null; FS.name=""; setFs("none"); toast("已解除绑定"); refreshDataModal(); })
+    .catch(function(){ FS.handle=null; FS.name=""; setFs("none"); refreshDataModal(); });
+}
+function initPersist(){
+  if(!window.showSaveFilePicker || !window.indexedDB){ setFs("unsup"); return; }
+  idbGet(FILE_KEY).then(function(h){
+    if(!h){ setFs("none"); return; }
+    FS.handle=h; FS.name=h.name||"数据文件";
+    return Promise.resolve(h.queryPermission ? h.queryPermission({mode:"readwrite"}) : "granted").then(function(p){
+      if(p==="granted") return reconcile();
+      setFs("needperm"); return "blocked";
+    });
+  }).catch(function(e){ FS.handle=null; setFs("none", (e&&e.message)||""); });
+}
+
+/* 浏览器内快照：最多 5 份，空间不足时自动丢弃最旧的 */
+function backupList(){ try{ var a=JSON.parse(localStorage.getItem(LS_BK)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function backupWrite(list){
+  while(list.length){
+    try{ localStorage.setItem(LS_BK, JSON.stringify(list)); return true; }
+    catch(e){ list.pop(); }
+  }
+  try{ localStorage.removeItem(LS_BK); }catch(e){}
+  return false;
+}
+function fingerprint(){ var c=counts(); return [c.notes,c.wrong,c.custom,c.edits,c.answers,c.mastered,c.learning].join("|"); }
+function pushBackup(force){
+  var fp=fingerprint(), list=backupList();
+  if(!force && fp==="0|0|0|0|0|0|0") return false;            // 还没有任何用户数据，不占快照位
+  if(!force && list.length && list[0].fp===fp) return false; // 与最新快照相比无变化
+  var snap;
+  try{ snap=JSON.parse(JSON.stringify(store)); }catch(e){ return false; }
+  list.unshift({t:Date.now(), fp:fp, counts:counts(), store:snap});
+  while(list.length>BK_MAX) list.pop();
+  var ok=backupWrite(list);
+  FS.lastBackup=Date.now();
+  return ok;
+}
+function maybeBackup(){
+  if(FS.mute) return;
+  if(Date.now()-FS.lastBackup < 3*60*1000) return;
+  pushBackup(false);
+}
+function restoreBackup(idx){
+  var list=backupList(), b=list[idx]; if(!b) return;
+  if(!confirm("恢复到 "+fmtTime(b.t)+" 的快照？当前尚未备份的改动会被覆盖（建议先点『导出』）。")) return;
+  applyStore(b.store);
+  normalizeAfterLoad();
+  FS.mute=true; save(); FS.mute=false;
+  renderAll();
+  toast("已恢复到 "+fmtTime(b.t));
+  refreshDataModal();
+}
+function deleteBackup(idx){
+  var list=backupList(); list.splice(idx,1); backupWrite(list); refreshDataModal();
+}
+
 /* ---------- 导入导出 ---------- */
 function exportData(){
-  var data={_meta:"考公知识点工作台 · 用户数据", _time:new Date().toISOString(), store:store};
-  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  var blob=new Blob([JSON.stringify(packData(),null,2)],{type:"application/json"});
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
   a.download="考公工作台数据_"+new Date().toISOString().slice(0,10)+".json";
-  a.click();
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  metaSet("lastExport", Date.now()); updateBadge();
+  toast("已导出到「下载」文件夹");
 }
 function importData(file){
   var r=new FileReader();
   r.onload=function(){
     try{
       var o=JSON.parse(r.result);
-      var s=o.store||o;
-      for(var k in s) store[k]=s[k];
-      save(); renderAll(); alert("导入成功");
+      applyStore(o.store||o);
+      normalizeAfterLoad();
+      save(); renderAll(); metaSet("lastExport", Date.now()); updateBadge();
+      toast("导入成功"+(FS.handle?"（已同步到本地文件）":""));
+      refreshDataModal();
     }catch(e){ alert("导入失败："+e.message); }
   };
   r.readAsText(file);
 }
+
+/* ---------- 数据管理弹窗 ---------- */
+function dataModal(){
+  var c=counts(), m=metaGet(), list=backupList();
+  var stLine;
+  if(FS.state==="ok") stLine='<b style="color:var(--ok)">已绑定并自动同步</b>：'+esc(FS.name)+'（最近写入 '+fmtTime(FS.lastWrite)+'）';
+  else if(FS.state==="needperm") stLine='<b style="color:var(--warn)">待恢复授权</b>：'+esc(FS.name)+'。点「恢复同步」即可继续写入（数据仍在浏览器里，没有丢失）';
+  else if(FS.state==="error") stLine='<b style="color:var(--danger)">写入失败</b>：'+esc(FS.msg||"未知错误")+'。可点「立即同步」重试，或解除后重新绑定';
+  else if(FS.state==="lserr") stLine='<b style="color:var(--danger)">浏览器存储异常</b>：'+esc(FS.msg);
+  else if(FS.state==="unsup") stLine='当前浏览器不支持文件自动同步（Chrome / Edge 86+ 支持），请用下方「导出」手动备份';
+  else stLine='尚未绑定本地文件 —— 数据只存在本浏览器里，<b>清理浏览器数据 / 换浏览器会丢失</b>';
+
+  var html='<div class="dstat">'+
+    '<div><b>'+c.wrong+'</b>错题本</div>'+
+    '<div><b>'+c.notes+'</b>笔记</div>'+
+    '<div><b>'+c.custom+'</b>自建知识点</div>'+
+    '<div><b>'+c.edits+'</b>内容修订</div>'+
+    '<div><b>'+c.answers+'</b>答题记录</div>'+
+    '<div><b>'+c.mastered+'</b>已掌握</div>'+
+    '</div>';
+
+  html += '<div class="dcard"><h4>自动同步到本地文件（推荐）</h4>'+
+    '<div class="hint" style="margin:0 0 8px">'+stLine+'</div>'+
+    '<div class="drow">'+
+    '<button class="btn primary" id="dBindNew">新建并绑定本地文件</button>'+
+    '<button class="btn" id="dBindOpen">打开已有数据文件并绑定</button>'+
+    (FS.handle?'<button class="btn" id="dSyncNow">立即同步</button>':'')+
+    (FS.state==="needperm"?'<button class="btn warn" id="dResume">恢复同步</button>':'')+
+    (FS.handle?'<button class="btn danger" id="dUnbind">解除绑定</button>':'')+
+    '</div>'+
+    '<div class="hint">绑定后，错题、笔记、掌握度、答题记录、自建知识点、对内置内容的修改，都会在每次改动后自动写进这个文件；换电脑时用「打开已有数据文件并绑定」即可原样恢复。</div>'+
+    '</div>';
+
+  html += '<div class="dcard"><h4>手动备份</h4>'+
+    '<div class="drow">'+
+    '<button class="btn" id="dExport">导出数据文件</button>'+
+    '<button class="btn" id="dImport">导入数据文件</button>'+
+    '</div>'+
+    '<div class="hint">上次导出：'+fmtTime(m.lastExport)+'。导出的是 JSON 文件，可放到网盘 / U 盘留存。</div>'+
+    '</div>';
+
+  html += '<div class="dcard"><h4>浏览器内快照（自动，最多 '+BK_MAX+' 份）</h4>';
+  if(!list.length) html += '<div class="hint">暂无快照。数据有明显变化时（约每 3 分钟）会自动生成一份。</div>';
+  else list.forEach(function(b, i){
+    var bc=b.counts||{};
+    html += '<div class="bkrow"><span class="bk-info">'+fmtTime(b.t)+'　错题 '+bc.wrong+' · 笔记 '+bc.notes+' · 自建 '+bc.custom+' · 修订 '+bc.edits+'</span>'+
+      '<button class="btn mini" data-bk-restore="'+i+'">恢复</button>'+
+      '<button class="btn mini danger" data-bk-del="'+i+'">删除</button></div>';
+  });
+  html += '<div class="hint">快照存在浏览器里，用于误操作后回退；<b>不能替代本地文件备份</b>。</div></div>';
+
+  openModal("本地数据", html, '<button class="btn" id="mClose2">关闭</button>', dataModal);
+  $("mClose2").onclick=closeModal;
+  var bind=function(id, fn){ var el=$(id); if(el) el.onclick=fn; };
+  bind("dBindNew", bindNewFile);
+  bind("dBindOpen", bindOpenFile);
+  bind("dSyncNow", function(){ flushFile().then(function(ok){ toast(ok?"已写入本地文件":"写入失败："+(FS.msg||"")); refreshDataModal(); }); });
+  bind("dResume", resumeSync);
+  bind("dUnbind", unbindFile);
+  bind("dExport", function(){ exportData(); refreshDataModal(); });
+  bind("dImport", function(){ $("fileInput").click(); });
+  var root=$("modalRoot");
+  root.querySelectorAll("[data-bk-restore]").forEach(function(b){ b.onclick=function(){ restoreBackup(+b.dataset.bkRestore); }; });
+  root.querySelectorAll("[data-bk-del]").forEach(function(b){ b.onclick=function(){ deleteBackup(+b.dataset.bkDel); }; });
+}
+function refreshDataModal(){ if(modalRerender===dataModal) dataModal(); }
 
 /* ---------- 事件绑定 ---------- */
 function bind(){
@@ -3871,7 +4220,8 @@ function bind(){
       else if(a==="reset") resetNode(store.sel);
       return;
     }
-    var g=e.target.closest("[data-goto]"); if(g){ closeModal(); go(g.dataset.goto); return; }
+    var g=e.target.closest("[data-goto]");
+    if(g){ jumpTo(g.dataset.goto); return; }
     var mb=e.target.closest("[data-m]"); if(mb){ store.mastery[store.sel]=mb.dataset.m; save(); renderTree(); renderProgress(); renderMap(); renderDetail(true); return; }
     var opt=e.target.closest("[data-opt]");
     if(opt){
@@ -3894,11 +4244,13 @@ function bind(){
     var wr=e.target.closest("[data-wrong]");
     if(wr){ var k3=wr.dataset.wrong; store.wrong[k3]=!store.wrong[k3]; save(); refreshQ(k3); return; }
     var g=e.target.closest("[data-goto]");
-    if(g){ closeModal(); go(g.dataset.goto); }
+    if(g){ jumpTo(g.dataset.goto); }
   });
   $("btnQuiz").onclick=newQuiz;
   $("btnWrong").onclick=wrongBook;
   $("btnAdd").onclick=function(){ addNode(); };
+  $("btnData").onclick=dataModal;
+  $("syncBadge").onclick=dataModal;
   $("btnExport").onclick=exportData;
   $("btnImport").onclick=function(){ $("fileInput").click(); };
   $("fileInput").onchange=function(){ if(this.files[0]) importData(this.files[0]); this.value=""; };
@@ -3931,6 +4283,29 @@ function bind(){
   }, {passive:false});
   window.addEventListener("resize", fitMap);
   window.addEventListener("keydown", function(e){ if(e.key==="Escape") closeModal(); });
+  // 关闭 / 切走页面前把未写入的改动刷进本地文件
+  var flushNow=function(){ if(FS.dirty && FS.handle) flushFile(); };
+  document.addEventListener("visibilitychange", function(){ if(document.hidden) flushNow(); });
+  window.addEventListener("pagehide", flushNow);
+  window.addEventListener("beforeunload", flushNow);
+}
+/* 跨考试跳转：目标不在当前考试时自动切到它所属的考试 */
+function jumpTo(id){
+  closeModal();
+  if(!nodeById(id, store.exam)){
+    var ex=examOfNode(id);
+    if(ex!==store.exam){ store.exam=ex; store.focus=ex; }
+  }
+  go(id);
+}
+/* 载入数据（localStorage / 文件 / 导入 / 快照）后统一校正引用 */
+function normalizeAfterLoad(){
+  if(!store.edits) store.edits={};
+  if(!Array.isArray(store.custom)) store.custom=[];
+  applyEdits();
+  if(!store.exam || !examNode(store.exam)) store.exam="guokao";
+  if(!nodeById(store.focus, store.exam)) store.focus=store.exam;
+  if(!nodeById(store.sel, store.exam)) store.sel=store.focus;
 }
 function refreshQ(key){
   if(modalRerender) modalRerender();
@@ -3939,13 +4314,11 @@ function refreshQ(key){
 
 /* ---------- 启动 ---------- */
 load();
-if(!store.edits) store.edits={};
-applyEdits();
-if(!store.exam || !examNode(store.exam)) store.exam="guokao";
-if(!nodeById(store.focus, store.exam)) store.focus=store.exam;
-if(!nodeById(store.sel, store.exam)) store.sel=store.focus;
+normalizeAfterLoad();
 bind();
 renderAll();
+updateBadge();
+initPersist();
 })();
 </script>
 </body>

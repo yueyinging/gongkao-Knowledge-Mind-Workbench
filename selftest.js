@@ -147,6 +147,22 @@ setTimeout(function(){
     q('#detail [data-act=reset]').click();
     ok('还原默认生效', q('#detail .d-title').textContent===oldName, q('#detail .d-title').textContent);
     ok('还原后无修订残留', !/逻辑填空·编辑自测/.test(localStorage.getItem('kaogong_workbench_v1')||''));
+
+    // 本地数据持久化
+    ok('保存状态徽标', !!q('#syncText') && q('#syncText').textContent.length>0, q('#syncText').textContent);
+    ok('错题本计数', /错题本\\(\\d+\\)/.test(q('#btnWrong').textContent), q('#btnWrong').textContent);
+    q('#btnData').click();
+    ok('数据弹窗打开', /本地数据/.test(q('.modal header span').textContent));
+    var ds=q('.modal .dstat').textContent;
+    ok('数据统计含错题/笔记/自建', /错题本/.test(ds) && /笔记/.test(ds) && /自建知识点/.test(ds));
+    ok('已自动生成快照', qa('.modal .bkrow').length>=1, qa('.modal .bkrow').length+' 份');
+    ok('可绑定本地文件', !!q('#dBindNew') && !!q('#dBindOpen'));
+    q('#mClose2').click();
+    ok('数据弹窗可关闭', q('#modalRoot').innerHTML.trim()==='');
+    var raw=localStorage.getItem('kaogong_workbench_v1')||'';
+    ok('错题/笔记/自建/修订均已落盘',
+      raw.indexOf('"wrong":{')>=0 && raw.indexOf('"notes":{')>=0 && raw.indexOf('"custom":[')>=0 && raw.indexOf('"edits":{')>=0);
+    ok('快照已落盘', (localStorage.getItem('kaogong_workbench_v1_backups')||'').length>10);
   }catch(e){ rep.push('FAIL | 脚本异常 | '+e.message+' @'+(e.stack||'').split('\\n')[1]); }
   rep.push('JS错误数: '+window.__errs.length + (window.__errs.length? ' -> '+window.__errs.join(' ; ') : ''));
   q('#__report').textContent=rep.join('\\n');
