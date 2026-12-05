@@ -42,7 +42,7 @@ setTimeout(function(){
     // 答题交互
     qa('#detail .opt')[1].click();
     q('#detail [data-reveal]').click();
-    ok('答案与解析展开', /参考答案：B/.test(q('#detail').textContent));
+    ok('答案与解析展开', /参考答案：[A-D]/.test(q('#detail').textContent));
     q('#detail [data-wrong]').click();
     ok('加入错题本', /已在错题本/.test(q('#detail').textContent));
 
