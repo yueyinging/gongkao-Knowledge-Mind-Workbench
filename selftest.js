@@ -20,7 +20,7 @@ setTimeout(function(){
   try{
     ok('知识树渲染', qa('.tline').length>50, qa('.tline').length+' 行');
     ok('导图渲染', qa('#mapg .mnode').length>=3, qa('#mapg .mnode').length+' 节点');
-    ok('考试页签', qa('.exam-tab').length===4);
+    ok('考试页签', qa('.exam-tab').length===5, qa('.exam-tab').length+' 个');
     ok('进度统计', /已掌握/.test(q('#progress').textContent), q('#progress').textContent.replace(/\\s+/g,' '));
 
     // 下钻：点击模块节点
@@ -67,6 +67,10 @@ setTimeout(function(){
     // 切换考试
     qa('.exam-tab').filter(function(b){return b.dataset.exam==='shiye';})[0].click();
     ok('切换考试后树重建', qa('.tline').length>50, qa('.tline').length+' 行');
+    ok('事业单位含公基科目', /公共基础知识/.test(q('#tree').textContent));
+    qa('.exam-tab').filter(function(b){return b.dataset.exam==='sanzhi';})[0].click();
+    ok('三支一扶只看公基+面试', /公共基础知识/.test(q('#tree').textContent) && !/行政职业能力测验/.test(q('#tree').textContent));
+    ok('三支一扶公基考点可见', /唯物辩证法|中国式现代化|行政处罚/.test(q('#tree').textContent));
     qa('.exam-tab').filter(function(b){return b.dataset.exam==='guokao';})[0].click();
 
     // 随机抽查

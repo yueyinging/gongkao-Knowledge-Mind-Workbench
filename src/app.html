@@ -175,6 +175,20 @@ textarea.note:focus{border-color:var(--brand)}
 .sresult .sp{font-size:11px;color:var(--muted)}
 .sresult .sn{font-size:12px;color:var(--sub);margin-top:2px}
 mark{background:#fff3bf;padding:0 2px;border-radius:2px}
+/* 五个考试页签后，顶栏在常见桌面宽度下更紧凑，避免按钮掉到第二行 */
+@media (max-width:1600px){
+  #top{gap:7px;padding:9px 12px}
+  #top h1 span{display:none}
+  .exam-tab{padding:4px 10px}
+  .top-btn{padding:5px 8px}
+  #progress span:last-child{display:none}
+}
+@media (max-width:1400px){
+  .exam-tab{font-size:12px;padding:3px 8px}
+  #top h1{font-size:15px;letter-spacing:0}
+  .progress .bar{width:72px}
+  .top-btn{font-size:12px;padding:4px 7px}
+}
 @media (max-width:1200px){#main{grid-template-columns:var(--lw,230px) 12px minmax(0,1fr) 12px var(--rw,380px)}}
 @media (max-width:980px){#main{grid-template-columns:1fr;height:auto}#mapwrap{height:420px}.col{max-height:none}.splitter{display:none}}
 @media print{
@@ -202,12 +216,12 @@ mark{background:#fff3bf;padding:0 2px;border-radius:2px}
   <div class="progress" id="progress"></div>
   <button class="top-btn" id="btnQuiz">随机抽查</button>
   <button class="top-btn" id="btnWrong">错题本</button>
-  <button class="top-btn" id="btnAdd">新增知识点</button>
+  <button class="top-btn" id="btnAdd" title="新增知识点">＋ 新增</button>
   <button class="sync-badge" id="syncBadge" title="本地数据保存状态，点击管理"><i></i><span id="syncText">仅存浏览器</span></button>
   <button class="top-btn" id="btnData">数据</button>
   <button class="top-btn" id="btnExport">导出</button>
   <button class="top-btn" id="btnImport">导入</button>
-  <button class="top-btn" id="btnPrint">打印当前</button>
+  <button class="top-btn" id="btnPrint" title="打印当前知识点">打印</button>
 </header>
 
 <div id="main">
