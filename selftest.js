@@ -68,6 +68,31 @@ setTimeout(function(){
     qa('.exam-tab').filter(function(b){return b.dataset.exam==='shiye';})[0].click();
     ok('切换考试后树重建', qa('.tline').length>50, qa('.tline').length+' 行');
     ok('事业单位含公基科目', /公共基础知识/.test(q('#tree').textContent));
+    // 各省科目组合对照表
+    ok('事业单位含对照表节点', /各省科目组合对照表/.test(q('#tree').textContent));
+    var tbNode=qa('.tline').filter(function(e){return e.dataset.id==='sy_prov';})[0];
+    ok('对照表节点可点击', !!tbNode);
+    if(tbNode){
+      tbNode.click();
+      var provRows=qa('#detail table[data-table="0"] tbody tr').length;
+      var clsRows=qa('#detail table[data-table="1"] tbody tr').length;
+      ok('省份对照表 31 行覆盖全国', provRows===31, provRows+' 行');
+      ok('联考 A—E 分类表 5 行', clsRows===5, clsRows+' 行');
+      ok('对照表含北京与新疆', /北京/.test(q('#detail table').textContent) && /新疆/.test(q('#detail table').textContent));
+      var tf=q('#detail .tbl-filter');
+      ok('对照表筛选框存在', !!tf);
+      tf.value='江苏'; tf.dispatchEvent(new Event('input'));
+      ok('筛选江苏只剩 1 行', qa('#detail table[data-table="0"] tbody tr:not(.hide)').length===1, qa('#detail table[data-table="0"] tbody tr:not(.hide)').length+' 行');
+      ok('筛选后行数提示更新', /1 \\/ 31/.test(q('#detail .tbl-count').textContent), q('#detail .tbl-count').textContent);
+      tf.value='不存在的关键词'; tf.dispatchEvent(new Event('input'));
+      ok('无匹配时给出空态提示', getComputedStyle(q('#detail .tbl-empty')).display!=='none');
+      tf.value=''; tf.dispatchEvent(new Event('input'));
+      ok('清空筛选后恢复全部', qa('#detail table[data-table="0"] tbody tr:not(.hide)').length===31);
+      ok('对照表可记笔记', !!q('#noteArea'));
+      var s2=q('#search'); s2.value='职测 + 综应'; s2.dispatchEvent(new Event('input'));
+      ok('搜索能命中对照表内容', qa('.sresult').length>0, qa('.sresult').length+' 条');
+      s2.value=''; s2.dispatchEvent(new Event('input'));
+    }
     qa('.exam-tab').filter(function(b){return b.dataset.exam==='sanzhi';})[0].click();
     ok('三支一扶只看公基+面试', /公共基础知识/.test(q('#tree').textContent) && !/行政职业能力测验/.test(q('#tree').textContent));
     ok('三支一扶公基考点可见', /唯物辩证法|中国式现代化|行政处罚/.test(q('#tree').textContent));

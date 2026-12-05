@@ -161,6 +161,38 @@ textarea.note:focus{border-color:var(--brand)}
 .tline .tedit{opacity:0;flex:none;font-size:12px;color:var(--muted);padding:0 4px;border-radius:4px}
 .tline:hover .tedit{opacity:1}
 .tline .tedit:hover{color:var(--brand);background:#e8eefb}
+/* 对照表（省份科目组合等） */
+.tbl-tools{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.tbl-tools input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13px;outline:none}
+.tbl-tools input:focus{border-color:var(--brand)}
+.tbl-count{font-size:12px;color:var(--muted);white-space:nowrap}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;container-type:inline-size}
+.tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:0;table-layout:fixed;font-size:13px;line-height:1.6}
+.tbl th{position:sticky;top:0;background:#f7f9fc;text-align:left;font-weight:700;color:var(--sub);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+.tbl td{padding:9px 10px;border-bottom:1px solid #eef1f6;vertical-align:top;color:#2b3543;word-break:break-word}
+.tbl tbody tr:last-child td{border-bottom:none}
+.tbl tbody tr:nth-child(even){background:#fcfdff}
+.tbl tbody tr:hover{background:var(--brand-soft)}
+.tbl td.prov{font-weight:700;white-space:nowrap;color:var(--text)}
+.tbl tr.hide{display:none}
+.tbl-main{display:block}
+.tbl-sub{display:block;margin-top:3px;font-size:12px;color:var(--muted);line-height:1.7}
+/* 详情面板较窄时（默认 430px），表格自动堆叠成卡片，避免关键提示被横向滚动藏住 */
+@container (max-width:600px){
+  .tbl,.tbl tbody{display:block}
+  .tbl thead{display:none}
+  .tbl tr{display:block;padding:9px 11px;border-bottom:1px solid var(--line)}
+  .tbl tbody tr:nth-child(even){background:#fcfdff}
+  .tbl td{display:block;border:none;padding:1px 0}
+  .tbl td.prov{font-size:14px;margin-bottom:3px}
+}
+.tbl-empty{padding:14px;text-align:center;color:var(--muted);font-size:13px}
+.mtag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap;line-height:1.7}
+.mtag.lk{background:var(--brand-soft);color:var(--brand)}
+.mtag.tk{background:var(--ok-soft);color:var(--ok)}
+.mtag.dz{background:var(--warn-soft);color:var(--warn)}
+.mtag.mix{background:#f3e8ff;color:#7c3aed}
+.tbl-foot{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.75;background:#fafbfd;border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
 .subcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fafbfd}
 .subcard>h5{margin:0 0 8px;font-size:12px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;font-weight:700}
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -3319,6 +3351,71 @@ KB.lib.gongji = N({
   ]
 });
 
+/* ---- 18_shiye_biao.js ---- */
+/* ============ 事业单位 · 各省笔试科目组合对照表 ============
+   数据口径：2025—2026 考季各省人社厅/人事考试网公告与考试大纲。
+   事业单位没有全国统一试卷，同一省内不同岗位（综合/教育/医疗）科目也可能不同，
+   本表给的是"主流组合"，最终以岗位表"考试科目"栏为准。
+   单元格内的 \n 用于分隔"科目组合"与"关键提示"，窄屏时分行显示。
+*/
+window.KB.tables = window.KB.tables || {};
+
+KB.tables.shiye_prov = {
+  title: '各省（区、市）事业单位笔试科目对照',
+  lead: '先确认本省属于"全国联考 / 省内统考 / 单位单招"哪一种，再对号入座准备资料——这是事业单位备考最容易走错的一步。',
+  cols: ['省份', '招录形式', '常见笔试科目组合 与 关键提示'],
+  widths: ['84px', '146px', null],
+  rows: [
+    ['北京', '市内统考（各区联考）', '《公共基本能力测验》（管理岗／专技岗；工勤岗单卷）\n150 分钟（工勤 90 分钟），主客观结合；含文稿校对、句段排序、规则解读、图表解读、实用写作等特色题型'],
+    ['天津', '市内统考', '《职业能力测验》+《综合知识》\n各 100 分，两科合计 120 分为合格线；《综合知识》分文字综合、财会、计算机三类'],
+    ['河北', '全国联考 + 市直单招', '联考：职测 + 综应（A/B/C/D/E）；单招：职测 + 公基\n省直及多数市参加上半年联考，县区单招常用公基'],
+    ['山西', '全国联考 + 省直统考', '联考：职测 + 综应；省直：综合知识（公基 + 写作）\n部分市直仍考"公基 + 写作"，报考前务必看清岗位表'],
+    ['内蒙古', '全国联考', '职测 + 综应（分类命题）\n区直与多数盟市参加联考；部分旗县单招考公基'],
+    ['辽宁', '全国联考 + 市属单招', '联考：职测 + 综应；单招：职测 + 公基\n省直、沈阳、大连等地参加联考'],
+    ['吉林', '全国联考（长春等）+ 省内单招', '联考：职测 + 综应；单招：公基（部分加写作）\n长春参加上半年联考；省直部分单位为公基单卷'],
+    ['黑龙江', '全国联考 + 省内统考', '联考：职测 + 综应；省内：公基 + 写作／公基 + 职测\n省内单招科目组合最不统一，必须按目标岗位公告备考'],
+    ['上海', '全国联考 + 市属统考', '职测 + 综应\n上海参加上半年联考；市属单位单招另考《综合能力测试》'],
+    ['江苏', '省内统考（每年 1 次）', '《综合知识和能力素质》（管理类／通用专技类／工勤类）\n一张卷含公基 + 行测 + 主观题；管理类、专技类 150 分钟，工勤 90 分钟；专技类再分法律、计算机、经济（会计审计）、经济（统计及其他）'],
+    ['浙江', '省内统考（每年 2 次）', '《综合应用能力》+《职业能力倾向测验》\n综应 150 分钟主观题、职测 90 分钟客观题，各 100 分；上半年 4 月、下半年 9 月各一次'],
+    ['安徽', '全国联考', '职测 + 综应（A/B/C/D/E）\n省、市、县多统一参加联考，科目最规范'],
+    ['福建', '省内统考（每年 2 次）', '《综合基础知识》（省直为 A 卷，含作文）\n执法岗考行测 + 申论；医疗岗考医学基础／护理／临床等专业科目'],
+    ['江西', '全国联考 + 设区市单招', '联考：职测 + 综应；单招：综合基础知识（公基）\n设区市单招常只考一科公基'],
+    ['山东', '省内统考（2025 年起改革）', '职测 + 综应（参照综合管理 A 类大纲）\n2025 年起省属初级综合类由"公基 + 写作"改为两科，各 100 分；各设区市可自愿参照执行'],
+    ['河南', '全省联考（每年 1 次）', '综合类：职测 + 公基；教育类：职测 + 教育专业知识；卫生类：职测 + 卫生专业知识\n各 90 分钟、各 100 分，两科各占笔试成绩 50%（另有政策加分）'],
+    ['湖北', '全国联考 + 省直／武汉统考', '联考：职测 + 综应（A/B/C/D/E）；单招：公基 + 综应\n武汉市直、区属多用联考卷；地市单招常见公基'],
+    ['湖南', '全国联考（省直）+ 市州单招', '联考：职测 + 综应；市州：公基 + 申论／写作（部分加专业）\n省直参加联考；长沙等市州单招科目由当地自定'],
+    ['广东', '省内集中招聘 + 地方单招', '集中招聘：《基本能力测试》（职测 + 公基，全客观题）\n一年一次全省集中招聘（约 2 月报名、3 月笔试）；深圳、佛山等地单招多考公基／职测'],
+    ['广西', '全国联考', '职测 + 综应（A/B/C/D/E）\n全区统一参加联考'],
+    ['海南', '全国联考 + 市县单招', '联考：职测 + 综应；单招：公基\n省直及部分市县参加联考'],
+    ['重庆', '全国联考 + 市属统考', '联考：职测 + 综应（A/B/C/D/E）；市属部分：综合基础知识\n区县单招科目差异较大'],
+    ['四川', '全省统考（"五统一"）+ 部分市州联考', '一般岗：公基 + 综合能力测试；医疗岗：卫生公共基础；教师岗：教育公共基础\n2025 年起全省统一时间、统一命题、统一笔试；绵阳等地另参加全国联考'],
+    ['贵州', '全国联考', '职测 + 综应（A/B/C/D/E）\n部分县市单招考公基'],
+    ['云南', '全国联考', '职测 + 综应（A/B/C/D/E）\n多数州市参加，全省统一时间'],
+    ['西藏', '全国联考为主', '职测 + 综应\n部分单位单招考公基'],
+    ['陕西', '全国联考', '职测 + 综应（以 A/D/E 类为主）\n省属及西安等地参加联考'],
+    ['甘肃', '全国联考 + 省直单招', '联考：职测 + 综应；单招：公基（部分加专业课）\n省直部分单位自行组织，科目另定'],
+    ['青海', '全国联考', '职测 + 综应\n部分州县单招考公基'],
+    ['宁夏', '全国联考', '职测 + 综应（A/B/C/D/E）\n全区统一参加联考'],
+    ['新疆', '全国联考（自治区 + 兵团）', '职测 + 综应\n兵团单独组织、与联考同日笔试；部分地州单招考公基']
+  ],
+  foot: '使用说明：① 先看"招录形式"——联考省份直接按 A—E 类大纲复习；② 再看岗位类别（综合/教育/医疗），这三类的科目往往不同；③ 最终以公告附件岗位表里"考试科目"栏为准。联考公共科目时长分值（2025 版大纲）：职测 90 分钟、150 分；综应 120 分钟、150 分，两科连续考试、中间不休息。'
+};
+
+KB.tables.shiye_class = {
+  title: '全国联考 A—E 五类试卷对照',
+  lead: '联考省份的《职业能力倾向测验》《综合应用能力》都按岗位分五类命题，报错类别＝复习方向整体跑偏，选岗时就要确认类别。',
+  cols: ['类别', '适用岗位', '《职业能力倾向测验》侧重', '《综合应用能力》题型'],
+  widths: ['118px', '150px', null, null],
+  rows: [
+    ['A 类 · 综合管理', '行政性、事务性、业务管理岗位', '常识判断、言语理解、数量关系、判断推理、资料分析（与行测最接近）', '案例分析、公文写作、应急处理、材料作文'],
+    ['B 类 · 社会科学专技', '文秘、宣传、法律、财会、新闻等', '同上，常识与材料偏人文社科', '概念分析、校阅改错、论证评价、材料作文'],
+    ['C 类 · 自然科学专技', '工程、农林、计算机、实验技术等', '同上，含科技文献与数据类材料', '科技文献阅读、科技实务、实验设计、材料作文'],
+    ['D 类 · 中小学教师', '中小学、中专教师岗位', '常识含教育法律法规、教育心理学', '教育案例分析、教学方案（活动）设计'],
+    ['E 类 · 医疗卫生', '医院、疾控、社区卫生等', '常识含医学基础、卫生法规', '医学基础 + 岗位专业知识（西医临床／中医／护理／药学等）']
+  ],
+  foot: '注意：不是所有联考省份都设满五类。多数省份综合类岗位只考 A 类；教师、医疗岗位多的省份才分设 D、E 类。岗位表里没标类别的，按"综合管理 A 类"准备基本不会错。'
+};
+
 /* ---- 19_xingce.js ---- */
 /* ============ 科目装配：行测 ============ */
 KB.lib.xingce = N({
@@ -3832,9 +3929,14 @@ KB.exams = [
   }),
   N({
     id: 'shiye', t: 'e', name: '事业单位考试',
-    desc: '事业单位公开招聘分两种考法：① 多省联考——笔试为"职业能力倾向测验 + 综合应用能力"，按 A（综合管理）、B（社科专技）、C（自然专技）、D（中小学教师）、E（医疗卫生）分类；② 地方单独招考——常直接考《公共基础知识》，或"公基 + 职测"合卷。教育类、卫生类岗位多为"专业科目 + 公基"。报名时务必看清公告里的科目组合。',
+    desc: '事业单位公开招聘分两种考法：① 多省联考——笔试为"职业能力倾向测验 + 综合应用能力"，按 A（综合管理）、B（社科专技）、C（自然专技）、D（中小学教师）、E（医疗卫生）分类；② 地方单独招考——常直接考《公共基础知识》，或"公基 + 职测"合卷。教育类、卫生类岗位多为"专业科目 + 公基"。报名时务必看清公告里的科目组合；不确定本省怎么考，先看下级第一项"各省科目组合对照表"。',
     examNote: '时间线：全国联考一般 5 月中下旬、10 月下旬各一次；地方单招全年零散发布，以当地人社局公告为准。',
     kids: [
+      N({
+        id: 'sy_prov', t: 'tb', name: '各省科目组合对照表',
+        desc: '31 个省（区、市）的事业单位笔试科目组合速查：本省是参加全国联考、省内统考，还是单位单招？综合岗、教育岗、医疗岗分别考哪几科？联考 A—E 五类试卷又有什么区别？先看这张表再定复习资料，能避免"学非所考"。',
+        tb: ['shiye_prov', 'shiye_class']
+      }),
       N({ id: 'sy_xingce', t: 's', name: '职业能力倾向测验', ref: 'xingce', examNote: '分 A（综合管理）、B（社会科学专技）、C（自然科学专技）、D（中小学教师）、E（医疗卫生）五类；常识判断与判断推理比重高，数量关系偏简单。' }),
       N({ id: 'sy_gongji', t: 's', name: '公共基础知识', ref: 'gongji', examNote: '联考中是"综合类"岗位的专业科目，与职测并列，各 90 分钟、满分 100 分；地方单招常单独成卷。内容为政治（含时政）、法律、经济、公共管理、公文写作、职业道德、人文、国情。' }),
       N({ id: 'sy_shenlun', t: 's', name: '综合应用能力', ref: 'sn', examNote: '与申论高度相似，更侧重材料处理、公文写作与基层实务，案例分析题常见。' }),
@@ -3892,8 +3994,8 @@ function save(){
   maybeBackup();
 }
 function load(){ try{ var s=localStorage.getItem(LS_KEY); if(s) applyStore(JSON.parse(s)); }catch(e){} }
-var TYPE_NAME={e:"考试",s:"科目",m:"模块",p:"考点",d:"细分考点",l:"末端知识点"};
-var TYPE_COLOR={e:"#4f46e5",s:"#0891b2",m:"#059669",p:"#d97706",d:"#db2777",l:"#2563eb"};
+var TYPE_NAME={e:"考试",s:"科目",m:"模块",p:"考点",d:"细分考点",l:"末端知识点",tb:"对照表"};
+var TYPE_COLOR={e:"#4f46e5",s:"#0891b2",m:"#059669",p:"#d97706",d:"#db2777",l:"#2563eb",tb:"#7c3aed"};
 
 /* ---------- 树解析（考试 → 科目 → …） ---------- */
 function baseOf(n){ return (n.ref && KB.lib[n.ref]) ? KB.lib[n.ref] : n; }
@@ -3962,7 +4064,7 @@ function renderTree(){
     var ks=kidsOf(n, store.exam), leaf=isLeaf(n);
     var collapsed=!!store.collapsed[n.id];
     var st=store.mastery[n.id];
-    var badge = leaf ? (st==="mastered"?'<span class="st" style="color:var(--ok)">●</span>':(st==="learning"?'<span class="st" style="color:var(--warn)">●</span>':'')) : '<span class="st leafcount">'+countLeaves(n)+'</span>';
+    var badge = leaf ? (st==="mastered"?'<span class="st" style="color:var(--ok)">●</span>':(st==="learning"?'<span class="st" style="color:var(--warn)">●</span>':'')) : (n.t==="tb" ? '<span class="st leafcount">表</span>' : '<span class="st leafcount">'+countLeaves(n)+'</span>');
     html += '<div class="tnode"><div class="tline'+(store.sel===n.id?" sel":"")+'" data-id="'+n.id+'">'+
       '<span class="tw" data-tw="'+n.id+'">'+(ks.length? (collapsed?"▸":"▾"):"")+'</span>'+
       '<span class="dot" style="background:'+TYPE_COLOR[n.t]+'"></span>'+
@@ -4108,6 +4210,79 @@ function info(n, examId){
     note: n.examNote || (b.note && b.note[examId||store.exam]) || ""
   };
 }
+/* ---------- 对照表 ---------- */
+function tableOf(key){ return (window.KB.tables||{})[key]; }
+function modeCls(txt){
+  var lk=/联考/.test(txt), tk=/统考|集中招聘|集中/.test(txt), dz=/单招/.test(txt);
+  if(lk && (tk||dz)) return "mix";
+  if(lk) return "lk";
+  if(tk) return "tk";
+  return "dz";
+}
+function tbSearchText(n){
+  var out=[];
+  (n.tb||[]).forEach(function(k){
+    var T=tableOf(k); if(!T) return;
+    out.push(T.title||"");
+    out=(out||[]).concat(T.cols||[]);
+    (T.rows||[]).forEach(function(r){ out=out.concat(r); });
+  });
+  return out;
+}
+function renderTables(n){
+  var html="";
+  (n.tb||[]).forEach(function(k, ti){
+    var T=tableOf(k); if(!T) return;
+    html += '<div class="sec">'+esc(T.title||("对照表 "+(ti+1)))+'</div>';
+    if(T.lead) html += '<p class="para">'+esc(T.lead)+'</p>';
+    html += '<div class="tbl-tools no-print"><input class="tbl-filter" data-tbl="'+ti+'" placeholder="筛选：输入省份或科目关键词，如 江苏 / 公基 / 综应">'+
+            '<span class="tbl-count" data-count="'+ti+'">共 '+(T.rows||[]).length+' 行</span></div>';
+    html += '<div class="tbl-wrap"><table class="tbl" data-table="'+ti+'">';
+    if(T.widths && T.widths.length) html += '<colgroup>'+(T.cols||[]).map(function(c,ci){
+      return '<col'+(T.widths[ci]?' style="width:'+T.widths[ci]+'"':'')+'>';
+    }).join("")+'</colgroup>';
+    html += '<thead><tr>'+
+            (T.cols||[]).map(function(c){ return '<th>'+esc(c)+'</th>'; }).join("")+'</tr></thead><tbody>';
+    (T.rows||[]).forEach(function(r){
+      html += '<tr>';
+      r.forEach(function(cell, ci){
+        var lines=String(cell).split("\n");
+        if(ci===1){
+          html += '<td><span class="mtag '+modeCls(lines[0])+'">'+esc(lines[0])+'</span></td>';
+          return;
+        }
+        var body='<span class="tbl-main">'+esc(lines[0])+'</span>';
+        if(lines.length>1) body += '<span class="tbl-sub">'+esc(lines.slice(1).join(" "))+'</span>';
+        html += '<td'+(ci===0?' class="prov"':'')+'>'+body+'</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    html += '<div class="tbl-empty" data-empty="'+ti+'" style="display:none">没有匹配的行，换个关键词试试（省份名、科目名都可以）</div>';
+    if(T.foot) html += '<div class="tbl-foot">'+esc(T.foot)+'</div>';
+  });
+  return html;
+}
+function bindTables(){
+  Array.prototype.forEach.call($("detail").querySelectorAll(".tbl-filter"), function(inp){
+    inp.addEventListener("input", function(){
+      var idx=inp.dataset.tbl;
+      var table=$("detail").querySelector('table[data-table="'+idx+'"]');
+      if(!table || !table.tBodies[0]) return;
+      var rows=table.tBodies[0].rows, kw=inp.value.trim().toLowerCase(), shown=0, i;
+      for(i=0;i<rows.length;i++){
+        var hit = !kw || rows[i].textContent.toLowerCase().indexOf(kw)>=0;
+        rows[i].classList.toggle("hide", !hit);
+        if(hit) shown++;
+      }
+      var cnt=$("detail").querySelector('.tbl-count[data-count="'+idx+'"]');
+      if(cnt) cnt.textContent = kw ? ("筛选出 "+shown+" / "+rows.length+" 行") : ("共 "+rows.length+" 行");
+      var emp=$("detail").querySelector('.tbl-empty[data-empty="'+idx+'"]');
+      if(emp) emp.style.display = (kw && !shown) ? "block" : "none";
+    });
+  });
+}
+
 function renderDetail(keepScroll){
   var body=$("right").querySelector(".col-body");
   var top = keepScroll && body ? body.scrollTop : 0;
@@ -4123,7 +4298,11 @@ function renderDetail(keepScroll){
   html += actionBar(n);
   if(inf.desc) html += '<div class="d-desc">'+esc(inf.desc)+'</div>';
 
-  if(isLeaf(n)){
+  if(n.t==="tb"){
+    html += renderTables(n);
+    html += '<div class="sec">我的笔记</div>';
+    html += '<textarea class="note" id="noteArea" placeholder="记录本省考情、目标岗位的科目要求、报名注意点…（自动保存）">'+esc(store.notes[n.id]||"")+'</textarea>';
+  } else if(isLeaf(n)){
     html += masteryBar(n);
     if(n.d && n.d.length){
       html += '<div class="sec">考点讲解</div>';
@@ -4171,10 +4350,18 @@ function renderDetail(keepScroll){
   }
   $("detail").innerHTML=html;
   bindNote();
+  bindTables();
   if(keepScroll && body) body.scrollTop=top;
 }
 function actionBar(n){
   var leaf=isLeaf(n), edited=!!store.edits[n.id];
+  if(n.t==="tb"){
+    return '<div class="d-actions no-print">'+
+      '<button class="btn" data-act="edit">✎ 编辑标题与说明</button>'+
+      (!n.custom && edited ? '<button class="btn" data-act="reset">还原默认</button>' : '')+
+      (edited ? '<span class="tag edited">已修改</span>' : '')+
+      '</div>';
+  }
   var addTarget = leaf ? (pathOf(n.id).length>1 ? pathOf(n.id)[pathOf(n.id).length-2].id : n.id) : n.id;
   return '<div class="d-actions no-print">'+
     '<button class="btn" data-act="edit">✎ 编辑'+(leaf?'本知识点':'本节点')+'</button>'+
@@ -4275,6 +4462,7 @@ function doSearch(kw){
     if(n.k) hay=hay.concat(n.k);
     if(n.q) n.q.forEach(function(q){ hay.push(q.s); });
     if(n.x) n.x.forEach(function(x){ hay.push(x.t); hay.push(x.c); });
+    if(n.tb) hay=hay.concat(tbSearchText(n));
     var joined=hay.join(" ").toLowerCase();
     if(joined.indexOf(kw)>=0){
       var snippet="";

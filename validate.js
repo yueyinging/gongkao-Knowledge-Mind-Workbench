@@ -55,6 +55,27 @@ KB.exams.forEach(e => (e.kids || []).forEach(s => {
   if (s.ref && !KB.lib[s.ref]) errs.push('exam ref 无法解析: ' + s.ref);
 }));
 
+// 对照表节点：表格引用可解析、行列数一致、无空单元格
+let tableRows = 0;
+for (const [id, n] of ids) {
+  if (n.t !== 'tb') continue;
+  if (!Array.isArray(n.tb) || !n.tb.length) { errs.push(`对照表节点 ${id} 缺少 tb 表格引用`); continue; }
+  n.tb.forEach(key => {
+    const T = KB.tables && KB.tables[key];
+    if (!T) { errs.push(`表格引用不存在: ${id} -> ${key}`); return; }
+    if (!Array.isArray(T.cols) || !T.cols.length) errs.push(`表 ${key} 缺少 cols`);
+    if (!Array.isArray(T.rows) || !T.rows.length) errs.push(`表 ${key} 缺少 rows`);
+    (T.rows || []).forEach((r, i) => {
+      tableRows++;
+      if (!Array.isArray(r) || r.length !== (T.cols || []).length) errs.push(`表 ${key} 第${i + 1}行列数=${r && r.length}（应为${(T.cols || []).length}）`);
+      (r || []).forEach((c, j) => { if (!String(c).trim()) errs.push(`表 ${key} 第${i + 1}行第${j + 1}列为空`); });
+    });
+    const provCol = (T.rows || []).map(r => r[0]);
+    const dup = provCol.filter((v, i) => provCol.indexOf(v) !== i);
+    if (dup.length) errs.push(`表 ${key} 首列重复: ${[...new Set(dup)].join(',')}`);
+  });
+}
+
 // 统计
 let leaves = 0, questions = 0, extendsCount = 0;
 for (const [, n] of ids) {
@@ -62,7 +83,7 @@ for (const [, n] of ids) {
 }
 console.log('科目库:', Object.keys(KB.lib).join(', '));
 console.log('考试:', KB.exams.map(e => e.name).join(' | '));
-console.log(`节点总数 ${ids.size}｜末端知识点 ${leaves}｜题目 ${questions}｜举一反三 ${extendsCount}｜关联考点 ${linkCount}`);
+console.log(`节点总数 ${ids.size}｜末端知识点 ${leaves}｜题目 ${questions}｜举一反三 ${extendsCount}｜关联考点 ${linkCount}｜对照表 ${tableRows} 行`);
 if (errs.length) {
   console.log('\n发现 ' + errs.length + ' 个问题:');
   errs.slice(0, 60).forEach(e => console.log(' - ' + e));

@@ -161,6 +161,38 @@ textarea.note:focus{border-color:var(--brand)}
 .tline .tedit{opacity:0;flex:none;font-size:12px;color:var(--muted);padding:0 4px;border-radius:4px}
 .tline:hover .tedit{opacity:1}
 .tline .tedit:hover{color:var(--brand);background:#e8eefb}
+/* 对照表（省份科目组合等） */
+.tbl-tools{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.tbl-tools input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13px;outline:none}
+.tbl-tools input:focus{border-color:var(--brand)}
+.tbl-count{font-size:12px;color:var(--muted);white-space:nowrap}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;container-type:inline-size}
+.tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:0;table-layout:fixed;font-size:13px;line-height:1.6}
+.tbl th{position:sticky;top:0;background:#f7f9fc;text-align:left;font-weight:700;color:var(--sub);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+.tbl td{padding:9px 10px;border-bottom:1px solid #eef1f6;vertical-align:top;color:#2b3543;word-break:break-word}
+.tbl tbody tr:last-child td{border-bottom:none}
+.tbl tbody tr:nth-child(even){background:#fcfdff}
+.tbl tbody tr:hover{background:var(--brand-soft)}
+.tbl td.prov{font-weight:700;white-space:nowrap;color:var(--text)}
+.tbl tr.hide{display:none}
+.tbl-main{display:block}
+.tbl-sub{display:block;margin-top:3px;font-size:12px;color:var(--muted);line-height:1.7}
+/* 详情面板较窄时（默认 430px），表格自动堆叠成卡片，避免关键提示被横向滚动藏住 */
+@container (max-width:600px){
+  .tbl,.tbl tbody{display:block}
+  .tbl thead{display:none}
+  .tbl tr{display:block;padding:9px 11px;border-bottom:1px solid var(--line)}
+  .tbl tbody tr:nth-child(even){background:#fcfdff}
+  .tbl td{display:block;border:none;padding:1px 0}
+  .tbl td.prov{font-size:14px;margin-bottom:3px}
+}
+.tbl-empty{padding:14px;text-align:center;color:var(--muted);font-size:13px}
+.mtag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap;line-height:1.7}
+.mtag.lk{background:var(--brand-soft);color:var(--brand)}
+.mtag.tk{background:var(--ok-soft);color:var(--ok)}
+.mtag.dz{background:var(--warn-soft);color:var(--warn)}
+.mtag.mix{background:#f3e8ff;color:#7c3aed}
+.tbl-foot{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.75;background:#fafbfd;border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
 .subcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fafbfd}
 .subcard>h5{margin:0 0 8px;font-size:12px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;font-weight:700}
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -311,8 +343,8 @@ function save(){
   maybeBackup();
 }
 function load(){ try{ var s=localStorage.getItem(LS_KEY); if(s) applyStore(JSON.parse(s)); }catch(e){} }
-var TYPE_NAME={e:"考试",s:"科目",m:"模块",p:"考点",d:"细分考点",l:"末端知识点"};
-var TYPE_COLOR={e:"#4f46e5",s:"#0891b2",m:"#059669",p:"#d97706",d:"#db2777",l:"#2563eb"};
+var TYPE_NAME={e:"考试",s:"科目",m:"模块",p:"考点",d:"细分考点",l:"末端知识点",tb:"对照表"};
+var TYPE_COLOR={e:"#4f46e5",s:"#0891b2",m:"#059669",p:"#d97706",d:"#db2777",l:"#2563eb",tb:"#7c3aed"};
 
 /* ---------- 树解析（考试 → 科目 → …） ---------- */
 function baseOf(n){ return (n.ref && KB.lib[n.ref]) ? KB.lib[n.ref] : n; }
@@ -381,7 +413,7 @@ function renderTree(){
     var ks=kidsOf(n, store.exam), leaf=isLeaf(n);
     var collapsed=!!store.collapsed[n.id];
     var st=store.mastery[n.id];
-    var badge = leaf ? (st==="mastered"?'<span class="st" style="color:var(--ok)">●</span>':(st==="learning"?'<span class="st" style="color:var(--warn)">●</span>':'')) : '<span class="st leafcount">'+countLeaves(n)+'</span>';
+    var badge = leaf ? (st==="mastered"?'<span class="st" style="color:var(--ok)">●</span>':(st==="learning"?'<span class="st" style="color:var(--warn)">●</span>':'')) : (n.t==="tb" ? '<span class="st leafcount">表</span>' : '<span class="st leafcount">'+countLeaves(n)+'</span>');
     html += '<div class="tnode"><div class="tline'+(store.sel===n.id?" sel":"")+'" data-id="'+n.id+'">'+
       '<span class="tw" data-tw="'+n.id+'">'+(ks.length? (collapsed?"▸":"▾"):"")+'</span>'+
       '<span class="dot" style="background:'+TYPE_COLOR[n.t]+'"></span>'+
@@ -527,6 +559,79 @@ function info(n, examId){
     note: n.examNote || (b.note && b.note[examId||store.exam]) || ""
   };
 }
+/* ---------- 对照表 ---------- */
+function tableOf(key){ return (window.KB.tables||{})[key]; }
+function modeCls(txt){
+  var lk=/联考/.test(txt), tk=/统考|集中招聘|集中/.test(txt), dz=/单招/.test(txt);
+  if(lk && (tk||dz)) return "mix";
+  if(lk) return "lk";
+  if(tk) return "tk";
+  return "dz";
+}
+function tbSearchText(n){
+  var out=[];
+  (n.tb||[]).forEach(function(k){
+    var T=tableOf(k); if(!T) return;
+    out.push(T.title||"");
+    out=(out||[]).concat(T.cols||[]);
+    (T.rows||[]).forEach(function(r){ out=out.concat(r); });
+  });
+  return out;
+}
+function renderTables(n){
+  var html="";
+  (n.tb||[]).forEach(function(k, ti){
+    var T=tableOf(k); if(!T) return;
+    html += '<div class="sec">'+esc(T.title||("对照表 "+(ti+1)))+'</div>';
+    if(T.lead) html += '<p class="para">'+esc(T.lead)+'</p>';
+    html += '<div class="tbl-tools no-print"><input class="tbl-filter" data-tbl="'+ti+'" placeholder="筛选：输入省份或科目关键词，如 江苏 / 公基 / 综应">'+
+            '<span class="tbl-count" data-count="'+ti+'">共 '+(T.rows||[]).length+' 行</span></div>';
+    html += '<div class="tbl-wrap"><table class="tbl" data-table="'+ti+'">';
+    if(T.widths && T.widths.length) html += '<colgroup>'+(T.cols||[]).map(function(c,ci){
+      return '<col'+(T.widths[ci]?' style="width:'+T.widths[ci]+'"':'')+'>';
+    }).join("")+'</colgroup>';
+    html += '<thead><tr>'+
+            (T.cols||[]).map(function(c){ return '<th>'+esc(c)+'</th>'; }).join("")+'</tr></thead><tbody>';
+    (T.rows||[]).forEach(function(r){
+      html += '<tr>';
+      r.forEach(function(cell, ci){
+        var lines=String(cell).split("\n");
+        if(ci===1){
+          html += '<td><span class="mtag '+modeCls(lines[0])+'">'+esc(lines[0])+'</span></td>';
+          return;
+        }
+        var body='<span class="tbl-main">'+esc(lines[0])+'</span>';
+        if(lines.length>1) body += '<span class="tbl-sub">'+esc(lines.slice(1).join(" "))+'</span>';
+        html += '<td'+(ci===0?' class="prov"':'')+'>'+body+'</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    html += '<div class="tbl-empty" data-empty="'+ti+'" style="display:none">没有匹配的行，换个关键词试试（省份名、科目名都可以）</div>';
+    if(T.foot) html += '<div class="tbl-foot">'+esc(T.foot)+'</div>';
+  });
+  return html;
+}
+function bindTables(){
+  Array.prototype.forEach.call($("detail").querySelectorAll(".tbl-filter"), function(inp){
+    inp.addEventListener("input", function(){
+      var idx=inp.dataset.tbl;
+      var table=$("detail").querySelector('table[data-table="'+idx+'"]');
+      if(!table || !table.tBodies[0]) return;
+      var rows=table.tBodies[0].rows, kw=inp.value.trim().toLowerCase(), shown=0, i;
+      for(i=0;i<rows.length;i++){
+        var hit = !kw || rows[i].textContent.toLowerCase().indexOf(kw)>=0;
+        rows[i].classList.toggle("hide", !hit);
+        if(hit) shown++;
+      }
+      var cnt=$("detail").querySelector('.tbl-count[data-count="'+idx+'"]');
+      if(cnt) cnt.textContent = kw ? ("筛选出 "+shown+" / "+rows.length+" 行") : ("共 "+rows.length+" 行");
+      var emp=$("detail").querySelector('.tbl-empty[data-empty="'+idx+'"]');
+      if(emp) emp.style.display = (kw && !shown) ? "block" : "none";
+    });
+  });
+}
+
 function renderDetail(keepScroll){
   var body=$("right").querySelector(".col-body");
   var top = keepScroll && body ? body.scrollTop : 0;
@@ -542,7 +647,11 @@ function renderDetail(keepScroll){
   html += actionBar(n);
   if(inf.desc) html += '<div class="d-desc">'+esc(inf.desc)+'</div>';
 
-  if(isLeaf(n)){
+  if(n.t==="tb"){
+    html += renderTables(n);
+    html += '<div class="sec">我的笔记</div>';
+    html += '<textarea class="note" id="noteArea" placeholder="记录本省考情、目标岗位的科目要求、报名注意点…（自动保存）">'+esc(store.notes[n.id]||"")+'</textarea>';
+  } else if(isLeaf(n)){
     html += masteryBar(n);
     if(n.d && n.d.length){
       html += '<div class="sec">考点讲解</div>';
@@ -590,10 +699,18 @@ function renderDetail(keepScroll){
   }
   $("detail").innerHTML=html;
   bindNote();
+  bindTables();
   if(keepScroll && body) body.scrollTop=top;
 }
 function actionBar(n){
   var leaf=isLeaf(n), edited=!!store.edits[n.id];
+  if(n.t==="tb"){
+    return '<div class="d-actions no-print">'+
+      '<button class="btn" data-act="edit">✎ 编辑标题与说明</button>'+
+      (!n.custom && edited ? '<button class="btn" data-act="reset">还原默认</button>' : '')+
+      (edited ? '<span class="tag edited">已修改</span>' : '')+
+      '</div>';
+  }
   var addTarget = leaf ? (pathOf(n.id).length>1 ? pathOf(n.id)[pathOf(n.id).length-2].id : n.id) : n.id;
   return '<div class="d-actions no-print">'+
     '<button class="btn" data-act="edit">✎ 编辑'+(leaf?'本知识点':'本节点')+'</button>'+
@@ -694,6 +811,7 @@ function doSearch(kw){
     if(n.k) hay=hay.concat(n.k);
     if(n.q) n.q.forEach(function(q){ hay.push(q.s); });
     if(n.x) n.x.forEach(function(x){ hay.push(x.t); hay.push(x.c); });
+    if(n.tb) hay=hay.concat(tbSearchText(n));
     var joined=hay.join(" ").toLowerCase();
     if(joined.indexOf(kw)>=0){
       var snippet="";
